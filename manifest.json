@@ -1,0 +1,18 @@
+{
+  "name": "PITCH ARCHIVE — 한국 투수 커리어 시뮬레이터",
+  "short_name": "PITCH ARCHIVE",
+  "description": "고교 2구종에서 KBO 명예의 전당까지 — 투수 커리어 & 세이버메트릭스 기록 시뮬레이터",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

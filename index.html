@@ -1,0 +1,3192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PITCH ARCHIVE" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>PITCH ARCHIVE — 한국 투수 커리어 & 세이버메트릭스 시뮬레이터</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --content: #0f172a;
+      --card: #111c33;
+      --sidebar: #0f172a;
+      --border: #23324d;
+      --card-border: #23324d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+      --chart-2: #fb923c;
+      --chart-3: #facc15;
+      --chart-4: #a78bfa;
+      --chart-5: #f472b6;
+      --chart-6: #34d399;
+    }
+    html.light {
+      --background: #f1f5f9;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --border: #cbd5e1;
+      --card-border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-2: #ea580c;
+      --chart-3: #ca8a04;
+      --chart-4: #7c3aed;
+      --chart-5: #db2777;
+      --chart-6: #059669;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .touch-btn { min-height: 42px; touch-action: manipulation; }
+    @media (max-width: 640px) {
+      .touch-btn { min-height: 44px; }
+    }
+    input[type="range"] { accent-color: var(--primary); }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background-color: var(--card);
+    }
+    thead .sticky-col {
+      z-index: 10;
+      background-color: var(--secondary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-w-0">
+  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0"></div>
+  <div id="modal-root"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. REAL KOREAN HIGH SCHOOLS, KBO 10 TEAMS & RETIRED LEGEND POOLS
+  // =========================================================================
+  const HIGH_SCHOOLS = [
+    { id: 'deoksu', name: '덕수고', region: '서울', trait: '실전 투구 감각', desc: '위기 상황 제구 +4, 초기 멘탈 우수', bonus: { cmd: 4, velo: 0, stam: 1, stuff: 1, learn: 0 } },
+    { id: 'gwangju1', name: '광주제일고', region: '광주', trait: '에이스 DNA', desc: '회전수/구위 잠재력 +4, 구속 성장 우수', bonus: { cmd: 0, velo: 2, stam: 0, stuff: 4, learn: 0 } },
+    { id: 'gyeongnam', name: '경남고', region: '부산', trait: '강철 스태미나', desc: '체력 +5, 부상 내성 우수', bonus: { cmd: 1, velo: 1, stam: 5, stuff: 0, learn: 0 } },
+    { id: 'gyeongbuk', name: '경북고', region: '대구', trait: '승부사 기질', desc: '구위 +3, 제구 +2, 큰 경기 강점', bonus: { cmd: 2, velo: 1, stam: 1, stuff: 3, learn: 0 } },
+    { id: 'bukil', name: '천안북일고', region: '충남', trait: '완벽한 기본기', desc: '제구 +5, 초기 구종 숙련도 보너스', bonus: { cmd: 5, velo: 0, stam: 1, stuff: 0, learn: 2 } },
+    { id: 'busan', name: '부산고', region: '부산', trait: '파워 육성', desc: '초기 구속 +3km/h, 웨이트 효율 우수', bonus: { cmd: 0, velo: 3, stam: 2, stuff: 1, learn: 0 } },
+    { id: 'hwimoon', name: '휘문고', region: '서울', trait: '스마트 피칭', desc: '구종 습득 속도 +25%, 제구 +2', bonus: { cmd: 2, velo: 0, stam: 0, stuff: 1, learn: 5 } },
+    { id: 'seoul', name: '서울고', region: '서울', trait: '파이어볼러 산실', desc: '구속 +2km/h, 구위 +3', bonus: { cmd: 0, velo: 2, stam: 1, stuff: 3, learn: 0 } },
+    { id: 'jangchung', name: '장충고', region: '서울', trait: '투수 왕국', desc: '제구 +3, 구종 습득 +15%', bonus: { cmd: 3, velo: 1, stam: 1, stuff: 1, learn: 3 } },
+    { id: 'yushin', name: '유신고', region: '수원', trait: '현대 피치 디자인', desc: '구종 습득 +20%, 구위 +2', bonus: { cmd: 1, velo: 1, stam: 1, stuff: 2, learn: 4 } },
+    { id: 'gongju', name: '공주고', region: '충남', trait: '코리안 특급 계보', desc: '구속 +3km/h, 체력 +3', bonus: { cmd: 0, velo: 3, stam: 3, stuff: 1, learn: 0 } },
+    { id: 'daejeon', name: '대전고', region: '대전', trait: '정통 선발 육성', desc: '제구 +3, 체력 +3', bonus: { cmd: 3, velo: 0, stam: 3, stuff: 1, learn: 0 } }
+  ];
+
+  const KBO_TEAMS = [
+    { id: 'LG', name: 'LG 트윈스', stadium: '잠실야구장', pf: 0.87, def: 64, off: 56, dev: 58 },
+    { id: 'DOOSAN', name: '두산 베어스', stadium: '잠실야구장', pf: 0.87, def: 66, off: 54, dev: 60 },
+    { id: 'KIA', name: 'KIA 타이거즈', stadium: '광주-기아 챔피언스 필드', pf: 1.00, def: 56, off: 65, dev: 56 },
+    { id: 'KT', name: 'KT 위즈', stadium: '수원 KT 위즈 파크', pf: 1.01, def: 58, off: 55, dev: 62 },
+    { id: 'LOTTE', name: '롯데 자이언츠', stadium: '사직야구장', pf: 1.03, def: 52, off: 57, dev: 52 },
+    { id: 'NC', name: 'NC 다이노스', stadium: '창원 NC 파크', pf: 1.04, def: 57, off: 58, dev: 64 },
+    { id: 'HANWHA', name: '한화 이글스', stadium: '대전 한화생명 볼파크', pf: 1.03, def: 53, off: 54, dev: 55 },
+    { id: 'KIWOOM', name: '키움 히어로즈', stadium: '고척 스카이돔', pf: 0.95, def: 58, off: 53, dev: 68 },
+    { id: 'SSG', name: 'SSG 랜더스', stadium: '인천 SSG 랜더스필드', pf: 1.13, def: 54, off: 62, dev: 54 },
+    { id: 'SAMSUNG', name: '삼성 라이온즈', stadium: '대구 삼성 라이온즈 파크', pf: 1.15, def: 55, off: 63, dev: 57 }
+  ];
+
+  // 100% retired KBO legend batters
+  const RETIRED_BATTERS = [
+    { id: 'lsy', name: '이승엽', school: '경북고', bats: 'L', contact: 68, power: 80, eye: 64, team: 'SAMSUNG' },
+    { id: 'ldh', name: '이대호', school: '경남고', bats: 'R', contact: 76, power: 79, eye: 65, team: 'LOTTE' },
+    { id: 'yjh', name: '양준혁', school: '대구상원고', bats: 'L', contact: 75, power: 70, eye: 78, team: 'SAMSUNG' },
+    { id: 'ljb', name: '이종범', school: '광주제일고', bats: 'R', contact: 74, power: 63, eye: 68, team: 'KIA' },
+    { id: 'ktk', name: '김태균', school: '천안북일고', bats: 'R', contact: 74, power: 72, eye: 76, team: 'HANWHA' },
+    { id: 'sjs', name: '심정수', school: '청원고', bats: 'R', contact: 64, power: 80, eye: 72, team: 'DOOSAN' },
+    { id: 'kdj', name: '김동주', school: '배명고', bats: 'R', contact: 72, power: 74, eye: 69, team: 'DOOSAN' },
+    { id: 'css', name: '추신수', school: '부산고', bats: 'L', contact: 67, power: 71, eye: 79, team: 'SSG' },
+    { id: 'pyt', name: '박용택', school: '휘문고', bats: 'L', contact: 75, power: 58, eye: 62, team: 'LG' },
+    { id: 'jkw', name: '정근우', school: '부산고', bats: 'R', contact: 71, power: 54, eye: 66, team: 'SSG' },
+    { id: 'pjh', name: '박재홍', school: '광주제일고', bats: 'R', contact: 67, power: 71, eye: 66, team: 'KIWOOM' },
+    { id: 'lbg', name: '이병규', school: '장충고', bats: 'L', contact: 75, power: 62, eye: 58, team: 'LG' },
+    { id: 'jjh', name: '장종훈', school: '세광고', bats: 'R', contact: 66, power: 76, eye: 67, team: 'HANWHA' },
+    { id: 'mhy', name: '마해영', school: '부산고', bats: 'R', contact: 68, power: 69, eye: 62, team: 'LOTTE' },
+    { id: 'pkw', name: '박경완', school: '전주고', bats: 'R', contact: 58, power: 70, eye: 71, team: 'KT' },
+    { id: 'hsh', name: '홍성흔', school: '중앙고', bats: 'R', contact: 72, power: 62, eye: 57, team: 'DOOSAN' },
+    { id: 'pjm', name: '박진만', school: '인천고', bats: 'R', contact: 60, power: 52, eye: 61, team: 'KIWOOM' },
+    { id: 'ljy', name: '이진영', school: '군산상고', bats: 'L', contact: 69, power: 58, eye: 64, team: 'KT' },
+    { id: 'kjh', name: '김재현', school: '신일고', bats: 'L', contact: 68, power: 66, eye: 65, team: 'LG' },
+    { id: 'psm', name: '박석민', school: '대구고', bats: 'R', contact: 66, power: 71, eye: 75, team: 'NC' },
+    { id: 'jky', name: '진갑용', school: '부산고', bats: 'R', contact: 61, power: 56, eye: 58, team: 'SAMSUNG' },
+    { id: 'phi', name: '박한이', school: '부산고', bats: 'L', contact: 67, power: 54, eye: 68, team: 'SAMSUNG' },
+    { id: 'lhj', name: '이호준', school: '광주제일고', bats: 'R', contact: 64, power: 73, eye: 63, team: 'NC' },
+    { id: 'jsh', name: '장성호', school: '충암고', bats: 'L', contact: 71, power: 60, eye: 74, team: 'KIA' },
+    { id: 'ltg', name: '이택근', school: '경남상고', bats: 'R', contact: 68, power: 56, eye: 65, team: 'KIWOOM' },
+    { id: 'jsh2', name: '정성훈', school: '광주제일고', bats: 'R', contact: 67, power: 58, eye: 63, team: 'LG' },
+    { id: 'njw', name: '나지완', school: '신일고', bats: 'R', contact: 62, power: 70, eye: 67, team: 'KIA' },
+    { id: 'cjs', name: '최준석', school: '포철공고', bats: 'R', contact: 60, power: 71, eye: 68, team: 'LOTTE' }
+  ];
+
+  // 100% retired KBO legend pitchers (draft peers & league WAR leaderboard)
+  const RETIRED_PITCHERS = [
+    { id: 'sdy', name: '선동열', school: '광주제일고', throws: 'R', tier: 95, style: '파이어볼러', team: 'KIA' },
+    { id: 'cdw', name: '최동원', school: '경남고', throws: 'R', tier: 93, style: '이닝이터', team: 'LOTTE' },
+    { id: 'pch', name: '박찬호', school: '공주고', throws: 'R', tier: 91, style: '파이어볼러', team: 'HANWHA' },
+    { id: 'sjw', name: '송진우', school: '세광고', throws: 'L', tier: 89, style: '제구 기교파', team: 'HANWHA' },
+    { id: 'jmc', name: '정민철', school: '대전고', throws: 'R', tier: 88, style: '정통 선발', team: 'HANWHA' },
+    { id: 'kds', name: '구대성', school: '대전고', throws: 'L', tier: 87, style: '변화구 구위파', team: 'HANWHA' },
+    { id: 'kbh', name: '김병현', school: '광주제일고', throws: 'R', tier: 88, style: '언더 마구', team: 'KIA' },
+    { id: 'ysm', name: '윤석민', school: '야탑고', throws: 'R', tier: 87, style: '완성형 에이스', team: 'KIA' },
+    { id: 'lcy', name: '임창용', school: '광주진흥고', throws: 'R', tier: 86, style: '사이드 파이어볼러', team: 'SAMSUNG' },
+    { id: 'lsh', name: '이상훈', school: '서울고', throws: 'L', tier: 86, style: '좌완 파이어볼러', team: 'LG' },
+    { id: 'smh', name: '손민한', school: '부산고', throws: 'R', tier: 85, style: '제구 마에스트로', team: 'LOTTE' },
+    { id: 'bys', name: '배영수', school: '경북고', throws: 'R', tier: 83, style: '슬라이더 에이스', team: 'SAMSUNG' },
+    { id: 'sje', name: '서재응', school: '광주제일고', throws: 'R', tier: 82, style: '제구형 선발', team: 'KIA' },
+    { id: 'ksw', name: '김선우', school: '휘문고', throws: 'R', tier: 82, style: '싱커볼러', team: 'DOOSAN' },
+    { id: 'bjg', name: '봉중근', school: '신일고', throws: 'L', tier: 83, style: '좌완 에이스', team: 'LG' },
+    { id: 'jws', name: '장원삼', school: '마산용마고', throws: 'L', tier: 81, style: '좌완 기교파', team: 'SAMSUNG' },
+    { id: 'yhk', name: '유희관', school: '장충고', throws: 'L', tier: 78, style: '느림의 미학', team: 'DOOSAN' },
+    { id: 'jdh', name: '정대현', school: '군산상고', throws: 'R', tier: 82, style: '여왕벌 언더', team: 'SSG' },
+    { id: 'pmh', name: '박명환', school: '충암고', throws: 'R', tier: 82, style: '파워 슬라이더', team: 'DOOSAN' },
+    { id: 'jkh', name: '조계현', school: '군산상고', throws: 'R', tier: 84, style: '팔색조 기교파', team: 'KIA' }
+  ];
+
+  const ARM_SLOTS = [
+    { id: 'overhand', name: '오버핸드', desc: '하이 포심·종커브·스플리터 상하 터널링 최강', veloMod: 2, ivbMod: 6, hbMod: -4, goodPitches: ['FF', 'CU', 'SC', 'FS', 'FO'] },
+    { id: 'three_quarter', name: '쓰리쿼터', desc: '가장 균형 잡힌 만능 폼, 슬라이더·체인지업·투심 조화', veloMod: 1, ivbMod: 0, hbMod: 2, goodPitches: ['FF', 'SI', 'SL', 'SW', 'CH', 'CC', 'FC'] },
+    { id: 'sidearm', name: '사이드암', desc: '횡변화(싱커·스위퍼) 극대화, 반대손 타자 대비 체인지업 필수', veloMod: -3, ivbMod: -10, hbMod: 12, goodPitches: ['SI', 'FT', 'SW', 'SL', 'CH', 'CC'] },
+    { id: 'underhand', name: '언더핸드', desc: '극단적 언더 궤적·라이징 업슛, 구속보다 무브먼트·완급 승부', veloMod: -7, ivbMod: -16, hbMod: 15, goodPitches: ['SI', 'CU', 'SC', 'SL', 'CH', 'CC'] }
+  ];
+
+  const ARCHETYPES = [
+    { id: 'fireballer', name: '파이어볼러 원석', desc: '초기 구속 +5km/h, 구위↑ / 제구 미숙', stats: { veloBase: 141, cmd: 38, stam: 50, stuff: 56 } },
+    { id: 'control', name: '제구 유망주', desc: '제구력↑, 숙련도 성장 빠름 / 구속 평범', stats: { veloBase: 135, cmd: 55, stam: 52, stuff: 47 } },
+    { id: 'crafty', name: '변화구 천재', desc: '초기 변화구 숙련도 +15, 구위↑ / 체력 보통', stats: { veloBase: 136, cmd: 47, stam: 46, stuff: 55 } },
+    { id: 'ironman', name: '강철 이닝이터', desc: '스태미나↑, 팔 부상 저항 높음 / 균형형', stats: { veloBase: 138, cmd: 46, stam: 64, stuff: 50 } }
+  ];
+
+  // Pitch catalog: veloDiff relative to pitcher's 4-seam base velocity; ivb (cm), hb (cm, + = arm-side, - = glove-side)
+  const PITCH_CATALOG = {
+    FF: { code: 'FF', name: '포심 패스트볼', family: 'fastball', veloDiff: 0, ivb: 43, hb: 16, baseStuff: 53, armStress: 1.0, gbBias: -0.10, colorIdx: 1, desc: '가장 기본이 되는 직구. 높은 수직 무브먼트로 상하 터널링의 축.' },
+    FT: { code: 'FT', name: '투심 패스트볼', family: 'fastball', veloDiff: -1.8, ivb: 29, hb: 28, baseStuff: 50, armStress: 0.95, gbBias: 0.10, colorIdx: 2, desc: '암사이드로 살짝 휘어 들어가는 변형 직구. 포심과 궤적이 가까움.' },
+    SI: { code: 'SI', name: '싱커', family: 'fastball', veloDiff: -3.0, ivb: 17, hb: 35, baseStuff: 52, armStress: 0.9, gbBias: 0.24, colorIdx: 2, desc: '가라앉으며 암사이드로 휘어 땅볼 유도에 특화. 구속 하락기 리모델링 핵심.' },
+    FC: { code: 'FC', name: '커터', family: 'fastball', veloDiff: -5.0, ivb: 26, hb: -10, baseStuff: 52, armStress: 1.05, gbBias: 0.04, colorIdx: 5, desc: '직구처럼 오다 글러브사이드로 짧게 꺾이는 변형 직구.' },
+    SL: { code: 'SL', name: '슬라이더', family: 'breaking', veloDiff: -11.5, ivb: 5, hb: -20, baseStuff: 56, armStress: 1.30, gbBias: 0.02, colorIdx: 3, desc: '날카롭게 꺾이며 헛스윙을 유도하는 대표 결정구. 팔꿈치 부담 다소 높음.' },
+    SW: { code: 'SW', name: '스위퍼', family: 'breaking', veloDiff: -14.5, ivb: 2, hb: -38, baseStuff: 58, armStress: 1.38, gbBias: 0.00, colorIdx: 3, desc: '극단적인 횡변화로 같은 손 타자를 압도. 반대 손 타자에겐 보완 구종 필요.' },
+    CU: { code: 'CU', name: '커브 (12-6)', family: 'breaking', veloDiff: -19.5, ivb: -28, hb: -14, baseStuff: 54, armStress: 1.05, gbBias: 0.06, colorIdx: 4, desc: '큰 수직 낙차와 구속 차로 하이 포심과 최강의 상하 터널링 형성.' },
+    SC: { code: 'SC', name: '슬로우 커브', family: 'breaking', veloDiff: -25.0, ivb: -33, hb: -12, baseStuff: 49, armStress: 0.85, gbBias: 0.08, colorIdx: 4, desc: '완급 조절 극대화 및 스트라이크 카운트 잡기 유리. 실투 시 장타 주의.' },
+    CH: { code: 'CH', name: '체인지업', family: 'offspeed', veloDiff: -14.0, ivb: 18, hb: 30, baseStuff: 54, armStress: 0.80, gbBias: 0.14, colorIdx: 6, desc: '직구와 같은 팔 스윙, 큰 구속 차와 암사이드 변화로 반대손 타자 억제.' },
+    CC: { code: 'CC', name: '서클 체인지업', family: 'offspeed', veloDiff: -15.5, ivb: 12, hb: 37, baseStuff: 56, armStress: 0.82, gbBias: 0.18, colorIdx: 6, desc: '암사이드로 크게 떨어지는 고급 체인지업. 약한 타구 유도에 탁월.' },
+    FS: { code: 'FS', name: '스플리터', family: 'offspeed', veloDiff: -10.5, ivb: -4, hb: 14, baseStuff: 58, armStress: 1.35, gbBias: 0.22, colorIdx: 5, desc: '직구 궤적에서 홈플레이트 앞에서 급낙하. 헛스윙·땅볼 최상, 팔 부담 높음.' },
+    FO: { code: 'FO', name: '포크볼', family: 'offspeed', veloDiff: -13.5, ivb: -16, hb: 8, baseStuff: 57, armStress: 1.28, gbBias: 0.20, colorIdx: 5, desc: '스플리터보다 느리지만 낙차가 더욱 큰 정통 종변화 결정구.' }
+  };
+
+  const HS_TOURNAMENTS = {
+    4: '이마트배 전국고교야구대회',
+    5: '황금사자기 전국고교야구대회',
+    7: '청룡기 전국고교야구선수권',
+    8: '대통령배 전국고교야구대회',
+    9: '봉황대기 전국고교야구대회'
+  };
+
+  // Standard RE24 matrix [outs 0..2][baseMask 0..7] (bit0=1B, bit1=2B, bit2=3B)
+  const RE24 = [
+    [0.481, 0.859, 1.100, 1.437, 1.350, 1.784, 1.964, 2.292],
+    [0.254, 0.509, 0.664, 0.884, 0.950, 1.130, 1.376, 1.541],
+    [0.098, 0.224, 0.319, 0.429, 0.353, 0.478, 0.580, 0.752]
+  ];
+
+  // Count adjustment to run expectancy [balls 0..3][strikes 0..2]
+  const COUNT_RE = [
+    [0.000, -0.042, -0.095],
+    [0.048, -0.004, -0.068],
+    [0.115,  0.052, -0.032],
+    [0.210,  0.140,  0.055]
+  ];
+
+  // =========================================================================
+  // 2. MATH UTILITIES & PITCH SYNERGY ENGINE
+  // =========================================================================
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  const randInt = (lo, hi) => Math.floor(rand(lo, hi + 1));
+  const randn = () => {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+
+  function getPitchPhysics(pitch, pitcher) {
+    const cat = PITCH_CATALOG[pitch.code];
+    const slot = ARM_SLOTS.find(s => s.id === pitcher.armSlot) || ARM_SLOTS[1];
+    const velo = Number((pitcher.veloBase + cat.veloDiff + (pitch.veloBonus || 0)).toFixed(1));
+    const ivb = Math.round(cat.ivb + slot.ivbMod * (cat.family === 'fastball' ? 0.65 : 0.35) + (pitch.ivbBonus || 0));
+    const hb = Math.round(cat.hb + slot.hbMod * (cat.hb >= 0 ? 0.55 : -0.35) + (pitch.hbBonus || 0));
+    const slotBonus = slot.goodPitches.includes(pitch.code) ? 4 : -2;
+    const veloFactor = (pitcher.veloBase - 142) * (cat.family === 'fastball' ? 0.85 : 0.45);
+    const rawStuff = clamp(Math.round(cat.baseStuff + (pitcher.stuff - 50) * 0.55 + veloFactor + slotBonus + (pitch.stuffBonus || 0)), 25, 85);
+    const realizedStuff = rawStuff * (0.65 + 0.35 * (pitch.mastery / 100));
+    return { velo, ivb, hb, rawStuff, realizedStuff, family: cat.family, gbBias: cat.gbBias, armStress: cat.armStress };
+  }
+
+  function pitchDistance(a, b) {
+    return Math.sqrt(
+      Math.pow((a.velo - b.velo) / 8.0, 2) +
+      Math.pow((a.ivb - b.ivb) / 15.0, 2) +
+      Math.pow((a.hb - b.hb) / 15.0, 2)
+    );
+  }
+
+  function evaluateArsenalSynergy(pitches, pitcher) {
+    const active = pitches.filter(p => !p.sealed);
+    const physMap = {};
+    active.forEach(p => { physMap[p.code] = getPitchPhysics(p, pitcher); });
+
+    const perPitch = {};
+    active.forEach(p => {
+      perPitch[p.code] = {
+        ...physMap[p.code],
+        overlapPenalty: 0,
+        synergyBonus: 0,
+        effStuff: physMap[p.code].realizedStuff,
+        stuffPlus: 100,
+        tags: []
+      };
+    });
+
+    if (active.length === 0) {
+      return { grade: 'D', score: 0, vertical: 0, speed: 0, horizontal: 0, overlap: 0, effClusters: 0, ttoResist: 0, perPitch, warnings: [], highlights: [] };
+    }
+
+    // 1. Pairwise overlap penalty (e.g. FF + FT + SI + FC clustered together)
+    let totalOverlap = 0;
+    const warnings = [];
+    const highlights = [];
+    let overlapPairs = 0;
+
+    for (let i = 0; i < active.length; i++) {
+      for (let j = i + 1; j < active.length; j++) {
+        const pi = active[i], pj = active[j];
+        const d = pitchDistance(physMap[pi.code], physMap[pj.code]);
+        const sameFastball = physMap[pi.code].family === 'fastball' && physMap[pj.code].family === 'fastball';
+        const threshold = sameFastball ? 1.45 : 1.10;
+        if (d < threshold) {
+          const pen = (threshold - d) * (sameFastball ? 9.5 : 6.5);
+          totalOverlap += pen;
+          overlapPairs++;
+          perPitch[pi.code].overlapPenalty += pen * 0.65;
+          perPitch[pj.code].overlapPenalty += pen * 0.65;
+          warnings.push(`${PITCH_CATALOG[pi.code].name} ↔ ${PITCH_CATALOG[pj.code].name} 궤적/구속 중첩 (거리 ${d.toFixed(2)})`);
+        }
+      }
+    }
+
+    // Extra penalty when 3+ fastballs dominate
+    const fbCount = active.filter(p => physMap[p.code].family === 'fastball').length;
+    if (fbCount >= 3) {
+      const extra = (fbCount - 2) * 5.5;
+      totalOverlap += extra;
+      active.filter(p => physMap[p.code].family === 'fastball').forEach(p => {
+        perPitch[p.code].overlapPenalty += extra * 0.7;
+      });
+      warnings.push(`직구 계열 ${fbCount}개 과밀 — 타자 타이밍 고정 위험`);
+    }
+
+    // Main fastball (or fastest pitch)
+    const sortedByVelo = [...active].sort((a, b) => physMap[b.code].velo - physMap[a.code].velo);
+    const primary = sortedByVelo[0];
+    const pPhys = physMap[primary.code];
+
+    // 2. Vertical Tunneling Synergy (High-Low)
+    let verticalScore = 0;
+    let bestVertPair = null;
+    for (let i = 0; i < active.length; i++) {
+      for (let j = i + 1; j < active.length; j++) {
+        const a = active[i], b = active[j];
+        const pa = physMap[a.code], pb = physMap[b.code];
+        const dIvb = Math.abs(pa.ivb - pb.ivb);
+        const dHb = Math.abs(pa.hb - pb.hb);
+        if (dIvb >= 42 && (pa.ivb >= 30 || pb.ivb >= 30)) {
+          const tunnelFactor = dHb <= 24 ? 1.0 : 0.7;
+          const sc = clamp((dIvb - 35) * 0.22 * tunnelFactor, 0, 10);
+          if (sc > verticalScore) {
+            verticalScore = sc;
+            bestVertPair = [a.code, b.code];
+          }
+        }
+      }
+    }
+    if (bestVertPair && verticalScore >= 2.5) {
+      perPitch[bestVertPair[0]].synergyBonus += verticalScore * 0.55;
+      perPitch[bestVertPair[1]].synergyBonus += verticalScore * 0.55;
+      perPitch[bestVertPair[0]].tags.push('상하터널');
+      perPitch[bestVertPair[1]].tags.push('상하터널');
+      highlights.push(`상하 터널링: ${PITCH_CATALOG[bestVertPair[0]].name} + ${PITCH_CATALOG[bestVertPair[1]].name}`);
+    }
+
+    // 3. Velocity Differential (Speed Gap)
+    let speedScore = 0;
+    let bestSpeedPitch = null;
+    active.forEach(p => {
+      if (p.code === primary.code) return;
+      const gap = pPhys.velo - physMap[p.code].velo;
+      if (gap >= 10 && gap <= 26) {
+        // Sweet spot around 14-18 km/h
+        const distFromSweet = Math.abs(gap - 16);
+        const sc = clamp(9.5 - distFromSweet * 0.65, 2, 9.5);
+        if (sc > speedScore) {
+          speedScore = sc;
+          bestSpeedPitch = p.code;
+        }
+      }
+    });
+    if (bestSpeedPitch && speedScore >= 3) {
+      perPitch[primary.code].synergyBonus += speedScore * 0.45;
+      perPitch[bestSpeedPitch].synergyBonus += speedScore * 0.55;
+      perPitch[bestSpeedPitch].tags.push('완급조절');
+      highlights.push(`완급 시너지: ${PITCH_CATALOG[primary.code].name} ↔ ${PITCH_CATALOG[bestSpeedPitch].name} (${(pPhys.velo - physMap[bestSpeedPitch].velo).toFixed(1)}km/h 차)`);
+    }
+
+    // 4. Horizontal East-West & Platoon Coverage
+    const armSide = active.filter(p => physMap[p.code].hb >= 18);
+    const gloveSide = active.filter(p => physMap[p.code].hb <= -14);
+    let horizontalScore = 0;
+    if (armSide.length > 0 && gloveSide.length > 0) {
+      const maxArm = Math.max(...armSide.map(p => physMap[p.code].hb));
+      const minGlove = Math.min(...gloveSide.map(p => physMap[p.code].hb));
+      horizontalScore = clamp((maxArm - minGlove - 28) * 0.22, 3, 10);
+      armSide.forEach(p => { perPitch[p.code].synergyBonus += horizontalScore * 0.35; perPitch[p.code].tags.push('좌우분산'); });
+      gloveSide.forEach(p => { perPitch[p.code].synergyBonus += horizontalScore * 0.35; perPitch[p.code].tags.push('좌우분산'); });
+      highlights.push(`좌우 분산 완성 (플래툰 약점 대폭 완화)`);
+    } else if (active.length >= 2) {
+      warnings.push(armSide.length === 0 ? '암사이드 변화구 부족 (반대손 타자 공략 취약)' : '글러브사이드 변화구 부족 (같은손 타자 결정구 약함)');
+    }
+
+    // 5. Effective distinct pitch clusters (for TTO defense)
+    let effClusters = active.length - overlapPairs * 0.65;
+    if (fbCount >= 3) effClusters -= (fbCount - 2) * 0.45;
+    effClusters = clamp(Number(effClusters.toFixed(2)), 1.0, active.length);
+
+    // 3-plane bonus
+    const has3Plane = verticalScore >= 4 && speedScore >= 4 && horizontalScore >= 4;
+    if (has3Plane) {
+      active.forEach(p => { perPitch[p.code].synergyBonus += 2.2; });
+      highlights.push('3-Plane 완성 아스널 (상하·완급·좌우 모두 충족)');
+    }
+
+    // Compute final EffStuff & Stuff+
+    active.forEach(p => {
+      const row = perPitch[p.code];
+      row.synergyBonus = clamp(row.synergyBonus * 0.62, 0, 8.5);
+      row.overlapPenalty = clamp(row.overlapPenalty * 0.58, 0, 10.5);
+      row.effStuff = clamp(row.realizedStuff + row.synergyBonus - row.overlapPenalty, 24, 88);
+      row.stuffPlus = Math.round(100 + (row.effStuff - 50) * 1.75);
+    });
+
+    // Overall synergy score 0..100
+    const rawTotal = verticalScore * 2.8 + speedScore * 2.8 + horizontalScore * 2.8 + (has3Plane ? 10 : 0) + Math.min(effClusters, 4) * 4.0 - totalOverlap * 2.4;
+    const score = clamp(Math.round(rawTotal), 5, 100);
+    let grade = 'D';
+    if (score >= 82) grade = 'S';
+    else if (score >= 66) grade = 'A';
+    else if (score >= 48) grade = 'B';
+    else if (score >= 30) grade = 'C';
+
+    const ttoResist = clamp((effClusters - 1.5) * 0.32 + (has3Plane ? 0.18 : 0), 0, 0.92);
+
+    return {
+      grade,
+      score,
+      vertical: Math.round(verticalScore * 10),
+      speed: Math.round(speedScore * 10),
+      horizontal: Math.round(horizontalScore * 10),
+      overlap: Math.round(totalOverlap * 10),
+      effClusters,
+      ttoResist,
+      perPitch,
+      warnings,
+      highlights
+    };
+  }
+
+  // =========================================================================
+  // 3. PITCH-BY-PITCH SIMULATION ENGINE (RE24 + SABERMETRICS)
+  // =========================================================================
+  function createEmptyPitchStat(code) {
+    return {
+      code,
+      pitches: 0,
+      veloSum: 0,
+      maxVelo: 0,
+      ivbSum: 0,
+      hbSum: 0,
+      inZone: 0,
+      swings: 0,
+      whiffs: 0,
+      calledStrikes: 0,
+      fouls: 0,
+      bip: 0,
+      gb: 0,
+      fb: 0,
+      ab: 0,
+      hits: 0,
+      doubles: 0,
+      triples: 0,
+      hr: 0,
+      bb: 0,
+      so: 0,
+      rv: 0
+    };
+  }
+
+  function createEmptySeasonStats(year, age, stage, teamName, role, pf) {
+    return {
+      year, age, stage, teamName, role, pf: pf || 1.0,
+      g: 0, gs: 0, w: 0, l: 0, sv: 0, cg: 0, sho: 0,
+      outs: 0, h: 0, r: 0, er: 0, hr: 0, bb: 0, hbp: 0, so: 0,
+      pitches: 0, bip: 0, gb: 0, fb: 0, ld: 0,
+      tto: [
+        { ab: 0, h: 0, bb: 0, hr: 0, so: 0, tb: 0 },
+        { ab: 0, h: 0, bb: 0, hr: 0, so: 0, tb: 0 },
+        { ab: 0, h: 0, bb: 0, hr: 0, so: 0, tb: 0 }
+      ],
+      pitchStats: {},
+      leagueERA: stage === 'HS' ? 3.85 : 4.35,
+      leagueFIP: stage === 'HS' ? 3.85 : 4.35,
+      cFip: 3.18
+    };
+  }
+
+  function formatIP(outs) {
+    return `${Math.floor(outs / 3)}.${outs % 3}`;
+  }
+
+  function computeDerivedStats(st) {
+    const ip = st.outs / 3;
+    if (ip <= 0) {
+      return { ipText: '0.0', ip: 0, era: 0, fip: 0, xfip: 0, whip: 0, k9: 0, bb9: 0, hr9: 0, kPct: 0, bbPct: 0, kbb: 0, babip: 0, gbPct: 0, fwar: 0, rwar: 0 };
+    }
+    const era = (st.er * 9) / ip;
+    const fip = ((13 * st.hr + 3 * (st.bb + st.hbp) - 2 * st.so) / ip) + (st.cFip || 3.18);
+    const estHr = st.fb * 0.105;
+    const xfip = ((13 * estHr + 3 * (st.bb + st.hbp) - 2 * st.so) / ip) + (st.cFip || 3.18);
+    const whip = (st.bb + st.h) / ip;
+    const k9 = (st.so * 9) / ip;
+    const bb9 = (st.bb * 9) / ip;
+    const hr9 = (st.hr * 9) / ip;
+    const bf = st.outs + st.h + st.bb + st.hbp;
+    const kPct = bf > 0 ? (st.so / bf) * 100 : 0;
+    const bbPct = bf > 0 ? (st.bb / bf) * 100 : 0;
+    const kbb = kPct - bbPct;
+    const babipDen = Math.max(1, bf - st.so - st.bb - st.hbp - st.hr);
+    const babip = Math.max(0, (st.h - st.hr) / babipDen);
+    const gbPct = st.bip > 0 ? (st.gb / st.bip) * 100 : 0;
+
+    // Park-factor adjusted WAR (fWAR based on FIP, rWAR based on RA9)
+    const pfAdj = Math.sqrt(st.pf || 1.0);
+    const adjFip = fip / pfAdj;
+    const adjRa9 = ((st.r * 9) / ip) / pfAdj;
+    const replGap = st.role === '불펜' ? 0.75 : 1.15;
+    const replLevel = (st.leagueFIP || 4.35) + replGap;
+    const rpw = 9.5;
+    const fwar = ((replLevel - adjFip) * (ip / 9)) / rpw;
+    const rwar = ((replLevel - adjRa9) * (ip / 9)) / rpw;
+
+    return { ipText: formatIP(st.outs), ip, era, fip, xfip, whip, k9, bb9, hr9, kPct, bbPct, kbb, babip, gbPct, fwar, rwar };
+  }
+
+  function mergeSeasonStats(list, label) {
+    const agg = createEmptySeasonStats('통산', '-', label, '-', '선발', 1.0);
+    let pfWeighted = 0;
+    let totalOuts = 0;
+    list.forEach(s => {
+      agg.g += s.g; agg.gs += s.gs; agg.w += s.w; agg.l += s.l; agg.sv += s.sv; agg.cg += s.cg; agg.sho += s.sho;
+      agg.outs += s.outs; agg.h += s.h; agg.r += s.r; agg.er += s.er; agg.hr += s.hr; agg.bb += s.bb; agg.hbp += s.hbp; agg.so += s.so;
+      agg.pitches += s.pitches; agg.bip += s.bip; agg.gb += s.gb; agg.fb += s.fb; agg.ld += s.ld;
+      pfWeighted += (s.pf || 1.0) * s.outs;
+      totalOuts += s.outs;
+      for (let i = 0; i < 3; i++) {
+        ['ab', 'h', 'bb', 'hr', 'so', 'tb'].forEach(k => { agg.tto[i][k] += s.tto[i][k]; });
+      }
+      Object.values(s.pitchStats).forEach(ps => {
+        if (!agg.pitchStats[ps.code]) agg.pitchStats[ps.code] = createEmptyPitchStat(ps.code);
+        const dst = agg.pitchStats[ps.code];
+        ['pitches', 'veloSum', 'ivbSum', 'hbSum', 'inZone', 'swings', 'whiffs', 'calledStrikes', 'fouls', 'bip', 'gb', 'fb', 'ab', 'hits', 'doubles', 'triples', 'hr', 'bb', 'so', 'rv'].forEach(k => {
+          dst[k] += ps[k];
+        });
+        dst.maxVelo = Math.max(dst.maxVelo, ps.maxVelo);
+      });
+    });
+    if (totalOuts > 0) agg.pf = pfWeighted / totalOuts;
+    return agg;
+  }
+
+  function selectPitchForCount(activePitches, synergy, balls, strikes, batterBats, pitcherThrows, strategy) {
+    const weights = activePitches.map(p => {
+      const cat = PITCH_CATALOG[p.code];
+      let w = Math.max(5, p.usage || 20);
+      // Count adjustments
+      if (strikes === 2) {
+        if (cat.family !== 'fastball') w *= (strategy === 'strikeout' ? 1.85 : 1.35);
+      } else if (balls >= 2 && strikes < 2) {
+        if (cat.family === 'fastball') w *= 1.55;
+      } else if (balls === 0 && strikes === 0 && strategy === 'attack') {
+        if (cat.family === 'fastball') w *= 1.35;
+      }
+      if (strategy === 'groundball' && cat.gbBias >= 0.14) w *= 1.5;
+      // Platoon adjustment
+      const sameHand = batterBats === pitcherThrows;
+      const hb = synergy.perPitch[p.code]?.hb ?? cat.hb;
+      if (sameHand && hb < -12) w *= 1.3;
+      if (!sameHand && hb > 18) w *= 1.35;
+      return w;
+    });
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    for (let i = 0; i < activePitches.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return activePitches[i];
+    }
+    return activePitches[0];
+  }
+
+  function simulateSinglePitch({ pitcher, pitch, synergy, batter, balls, strikes, outs, bases, ttoIdx, gamePitches, teamDef, pf, intentZone, strategy }) {
+    const pInfo = synergy.perPitch[pitch.code] || getPitchPhysics(pitch, pitcher);
+    const cat = PITCH_CATALOG[pitch.code];
+
+    // Fatigue inside game
+    const staminaLimit = 65 + pitcher.stamina * 0.72;
+    const overPitches = Math.max(0, gamePitches - staminaLimit);
+    const fatigueDrop = overPitches * 0.22 + (pitcher.fatigue > 60 ? (pitcher.fatigue - 60) * 0.12 : 0);
+
+    // Pitch actual velocity & movement variance
+    const masteryFactor = 0.6 + 0.4 * (pitch.mastery / 100);
+    const actualVelo = Number((pInfo.velo - fatigueDrop * 0.18 + randn() * 1.4).toFixed(1));
+    const actualIvb = pInfo.ivb + randn() * (3.2 - masteryFactor * 1.4);
+    const actualHb = pInfo.hb + randn() * (3.2 - masteryFactor * 1.4);
+
+    // Command scatter & Zone / Meatball determination
+    const effCmd = clamp(pitcher.command * (0.72 + 0.28 * (pitch.mastery / 100)) - fatigueDrop * 0.35, 18, 85);
+    const cmdSigma = 1.15 - (effCmd - 20) * 0.011; // ~0.43 to 1.15
+
+    let targetInZoneProb = 0.51 + (effCmd - 50) * 0.0022;
+    if (intentZone === 'zone') targetInZoneProb = 0.70;
+    else if (intentZone === 'chase') targetInZoneProb = 0.21;
+    else if (intentZone === 'edge') targetInZoneProb = 0.53;
+    else {
+      // Automatic based on count & strategy
+      if (balls === 3) targetInZoneProb = 0.67 + (effCmd - 50) * 0.0025;
+      else if (strikes === 2 && balls <= 1) targetInZoneProb = strategy === 'strikeout' ? 0.30 : 0.39;
+      else if (strategy === 'attack') targetInZoneProb = 0.57 + (effCmd - 50) * 0.0022;
+      else if (strategy === 'groundball') targetInZoneProb = 0.52 + (effCmd - 50) * 0.0022;
+    }
+
+    // Command error shifts actual zone landing & meatball risk
+    const cmdNoise = randn() * cmdSigma * 0.16;
+    const inZone = Math.random() < clamp(targetInZoneProb + cmdNoise, 0.12, 0.88);
+    const meatballProb = inZone ? clamp(0.24 - (effCmd - 35) * 0.0032 + (intentZone === 'zone' ? 0.06 : 0) + (fatigueDrop * 0.006), 0.04, 0.42) : 0;
+    const isMeatball = inZone && Math.random() < meatballProb;
+
+    // Platoon check
+    const sameHand = batter.bats === pitcher.throws;
+    const platoonPen = !sameHand ? (synergy.horizontal >= 40 ? 1.5 : 5.5) : -2.0;
+
+    // Times through order penalty (defended by synergy.ttoResist!)
+    const baseTtoPen = ttoIdx === 0 ? 0 : (ttoIdx === 1 ? 3.2 : 8.2);
+    const ttoPen = baseTtoPen * (1 - synergy.ttoResist * 0.78);
+
+    // Effective pitch stuff on this pitch
+    const effStuff = clamp(pInfo.effStuff - fatigueDrop * 0.45 - platoonPen * 0.42 - ttoPen * 0.42 + (pitcher.stage === 'HS' ? 4 : 0), 15, 90);
+
+    // Step 2: Swing decision
+    let pSwing;
+    if (inZone) {
+      pSwing = sigmoid(0.50 + (strikes === 2 ? 0.90 : 0) - (balls === 3 && strikes === 0 ? 1.25 : 0) + (isMeatball ? 0.40 : 0) - (batter.eye - 55) * 0.010);
+    } else {
+      const tunnelBoost = (synergy.vertical / 100) * 0.32 + (synergy.speed / 100) * 0.18;
+      pSwing = sigmoid(-1.55 + (strikes === 2 ? 0.65 : 0) + (effStuff - batter.eye) * 0.016 + tunnelBoost - (balls === 3 ? 1.05 : 0));
+    }
+    const swung = Math.random() < pSwing;
+
+    // Track RE24 before pitch
+    const reBefore = RE24[outs][bases] + COUNT_RE[balls][strikes];
+
+    let outcome = '';
+    let newBalls = balls, newStrikes = strikes, newOuts = outs, newBases = bases, runsScored = 0;
+    let abEnd = false, hitType = null, bipType = null;
+
+    if (!swung) {
+      if (inZone) {
+        outcome = 'called_strike';
+        newStrikes++;
+        if (newStrikes >= 3) {
+          outcome = 'strikeout_looking';
+          abEnd = true;
+          newOuts++;
+          newBalls = 0; newStrikes = 0;
+        }
+      } else {
+        outcome = 'ball';
+        newBalls++;
+        if (newBalls >= 4) {
+          outcome = 'walk';
+          abEnd = true;
+          const adv = advanceWalk(bases);
+          newBases = adv.bases;
+          runsScored = adv.runs;
+          newBalls = 0; newStrikes = 0;
+        }
+      }
+    } else {
+      // Step 3: Whiff vs Contact
+      const tunnelWhiff = (synergy.vertical / 100) * 0.28;
+      const speedWhiff = (synergy.speed / 100) * 0.16;
+      const familyWhiff = cat.family === 'fastball' ? -0.18 : 0.24;
+      const logitWhiff = -1.42
+        + familyWhiff
+        + 0.032 * (effStuff - batter.contact)
+        + tunnelWhiff + speedWhiff
+        + (inZone ? 0 : 0.55)
+        - (isMeatball ? 0.65 : 0)
+        - (ttoPen * 0.030);
+      const pWhiff = sigmoid(logitWhiff);
+
+      if (Math.random() < pWhiff) {
+        outcome = 'whiff';
+        newStrikes++;
+        if (newStrikes >= 3) {
+          outcome = 'strikeout_swinging';
+          abEnd = true;
+          newOuts++;
+          newBalls = 0; newStrikes = 0;
+        }
+      } else {
+        // Contact! Split Foul vs BIP
+        const foulProb = strikes === 2 ? 0.50 : 0.45;
+        if (Math.random() < foulProb) {
+          outcome = 'foul';
+          if (newStrikes < 2) newStrikes++;
+        } else {
+          // Ball In Play!
+          abEnd = true;
+          newBalls = 0; newStrikes = 0;
+
+          // Batted ball trajectory (GB / LD / FB)
+          const gbProb = clamp(0.43 + cat.gbBias + (30 - actualIvb) * 0.0028 + (strategy === 'groundball' ? 0.04 : 0), 0.22, 0.70);
+          const ldProb = 0.20;
+          const rTraj = Math.random();
+          if (rTraj < gbProb) bipType = 'GB';
+          else if (rTraj < gbProb + ldProb) bipType = 'LD';
+          else bipType = 'FB';
+
+          // Contact quality
+          const qualityScore = (batter.power - effStuff) * 0.45
+            + (isMeatball ? 14 : 0)
+            + (inZone ? 3 : -10)
+            - (synergy.speed / 100) * 7.5
+            + ttoPen * 0.6
+            + randn() * 14;
+
+          const defMod = ((teamDef || 55) - 55) * 0.0022;
+
+          if (bipType === 'FB') {
+            const hrProb = clamp(sigmoid(-2.45 + qualityScore * 0.072 + (batter.power - 60) * 0.035) * Math.pow(pf || 1.0, 1.35), 0.01, 0.52);
+            if (Math.random() < hrProb) {
+              hitType = 'HR';
+              outcome = 'hr';
+            } else {
+              const fbHit = clamp(0.14 + (qualityScore > 12 ? 0.14 : 0) - defMod, 0.05, 0.36);
+              if (Math.random() < fbHit) {
+                hitType = Math.random() < 0.58 ? '2B' : (Math.random() < 0.12 ? '3B' : '1B');
+                outcome = hitType;
+              } else {
+                outcome = 'out_fb';
+              }
+            }
+          } else if (bipType === 'LD') {
+            const ldHr = qualityScore > 20 ? clamp(0.08 * (pf || 1.0), 0.01, 0.18) : 0;
+            if (Math.random() < ldHr) {
+              hitType = 'HR'; outcome = 'hr';
+            } else {
+              const ldHit = clamp(0.66 + qualityScore * 0.005 - defMod * 1.2, 0.45, 0.82);
+              if (Math.random() < ldHit) {
+                hitType = Math.random() < 0.34 ? '2B' : (Math.random() < 0.07 ? '3B' : '1B');
+                outcome = hitType;
+              } else {
+                outcome = 'out_ld';
+              }
+            }
+          } else {
+            // Groundball
+            const gbHit = clamp(0.255 + qualityScore * 0.0032 - defMod * 1.35, 0.14, 0.40);
+            if (Math.random() < gbHit) {
+              hitType = Math.random() < 0.10 ? '2B' : '1B';
+              outcome = hitType;
+            } else {
+              // Double play chance on GB with runner on 1B and < 2 outs
+              if ((bases & 1) && outs < 2 && Math.random() < 0.24) {
+                outcome = 'gidp';
+              } else {
+                outcome = 'out_gb';
+              }
+            }
+          }
+
+          // Advance runners & outs
+          if (hitType) {
+            const adv = advanceHit(bases, hitType, outs);
+            newBases = adv.bases;
+            runsScored = adv.runs;
+          } else if (outcome === 'gidp') {
+            newOuts = Math.min(3, outs + 2);
+            newBases = (bases & 4) ? 0 : (bases & 2 ? 4 : 0);
+            if ((bases & 4) && newOuts < 3) runsScored = 1;
+          } else {
+            newOuts = outs + 1;
+            // Sac fly chance on FB with runner on 3B and < 2 outs
+            if (outcome === 'out_fb' && (bases & 4) && outs < 2 && Math.random() < 0.55) {
+              runsScored = 1;
+              newBases = bases & ~4;
+            }
+          }
+        }
+      }
+    }
+
+    const reAfter = (newOuts >= 3 ? 0 : RE24[newOuts][newBases] + COUNT_RE[newBalls][newStrikes]) + runsScored;
+    const deltaRV = -(reAfter - reBefore);
+
+    return {
+      pitchCode: pitch.code,
+      velo: actualVelo,
+      ivb: actualIvb,
+      hb: actualHb,
+      inZone,
+      isMeatball,
+      swung,
+      outcome,
+      abEnd,
+      hitType,
+      bipType,
+      newBalls,
+      newStrikes,
+      newOuts,
+      newBases,
+      runsScored,
+      deltaRV
+    };
+  }
+
+  function advanceWalk(bases) {
+    let b1 = bases & 1, b2 = (bases >> 1) & 1, b3 = (bases >> 2) & 1;
+    let runs = 0;
+    if (b1 && b2 && b3) runs = 1;
+    else if (b1 && b2) b3 = 1;
+    else if (b1) b2 = 1;
+    b1 = 1;
+    return { bases: b1 | (b2 << 1) | (b3 << 2), runs };
+  }
+
+  function advanceHit(bases, hitType, outs) {
+    let b1 = bases & 1, b2 = (bases >> 1) & 1, b3 = (bases >> 2) & 1;
+    let runs = 0, nb1 = 0, nb2 = 0, nb3 = 0;
+    if (hitType === 'HR') {
+      runs = 1 + b1 + b2 + b3;
+    } else if (hitType === '3B') {
+      runs = b1 + b2 + b3;
+      nb3 = 1;
+    } else if (hitType === '2B') {
+      runs = b2 + b3;
+      if (b1) {
+        if (outs === 2 || Math.random() < 0.45) runs++;
+        else nb3 = 1;
+      }
+      nb2 = 1;
+    } else {
+      // 1B
+      runs = b3;
+      if (b2) {
+        if (outs === 2 || Math.random() < 0.58) runs++;
+        else nb3 = 1;
+      }
+      if (b1) {
+        if (!nb3 && Math.random() < 0.28) nb3 = 1;
+        else nb2 = 1;
+      }
+      nb1 = 1;
+    }
+    return { bases: nb1 | (nb2 << 1) | (nb3 << 2), runs };
+  }
+
+  function recordPitchToStats(season, res, ttoIdx) {
+    if (!season.pitchStats[res.pitchCode]) season.pitchStats[res.pitchCode] = createEmptyPitchStat(res.pitchCode);
+    const ps = season.pitchStats[res.pitchCode];
+    ps.pitches++;
+    ps.veloSum += res.velo;
+    if (res.velo > ps.maxVelo) ps.maxVelo = res.velo;
+    ps.ivbSum += res.ivb;
+    ps.hbSum += res.hb;
+    if (res.inZone) ps.inZone++;
+    if (res.swung) ps.swings++;
+    if (res.outcome === 'whiff' || res.outcome === 'strikeout_swinging') ps.whiffs++;
+    if (res.outcome === 'called_strike' || res.outcome === 'strikeout_looking') ps.calledStrikes++;
+    if (res.outcome === 'foul') ps.fouls++;
+    ps.rv += res.deltaRV;
+
+    season.pitches++;
+
+    if (res.bipType) {
+      ps.bip++;
+      season.bip++;
+      if (res.bipType === 'GB') { ps.gb++; season.gb++; }
+      else if (res.bipType === 'FB') { ps.fb++; season.fb++; }
+      else season.ld++;
+    }
+
+    if (res.abEnd) {
+      const tto = season.tto[Math.min(2, ttoIdx)];
+      if (res.outcome === 'walk') {
+        ps.bb++;
+        season.bb++;
+        tto.bb++;
+      } else if (res.outcome === 'strikeout_swinging' || res.outcome === 'strikeout_looking') {
+        ps.so++;
+        ps.ab++;
+        season.so++;
+        tto.ab++;
+        tto.so++;
+      } else {
+        ps.ab++;
+        tto.ab++;
+        if (res.hitType) {
+          ps.hits++;
+          season.h++;
+          tto.h++;
+          if (res.hitType === '1B') tto.tb += 1;
+          else if (res.hitType === '2B') { ps.doubles++; tto.tb += 2; }
+          else if (res.hitType === '3B') { ps.triples++; tto.tb += 3; }
+          else if (res.hitType === 'HR') { ps.hr++; season.hr++; tto.hr++; tto.tb += 4; }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. GAME STATE & CAREER MANAGEMENT
+  // =========================================================================
+  const SAVE_KEY = 'pitch_archive_save_v1';
+
+  let state = null;
+  let ui = {
+    tab: 'career', // career | lab | arsenal | stats | archive
+    statView: 'saber', // classic | saber
+    arsenalFilter: 'current', // current | career | hs | year:YYYY
+    previewPitchCode: null,
+    selectedYear: null,
+    activeCrisis: null, // interactive pitch-calling state
+    modal: null
+  };
+
+  function createOpponentLineup(stage, oppTeamId) {
+    if (stage === 'HS') {
+      // Mix of retired legends still in HS + HS players
+      const pool = [...RETIRED_BATTERS].sort(() => Math.random() - 0.5).slice(0, 3);
+      const lineup = [];
+      for (let i = 0; i < 9; i++) {
+        if (i >= 2 && i <= 4 && pool[i - 2]) {
+          const lg = pool[i - 2];
+          lineup.push({
+            id: lg.id, name: lg.name, isLegend: true, school: lg.school, bats: lg.bats,
+            contact: Math.round(lg.contact * 0.72), power: Math.round(lg.power * 0.68), eye: Math.round(lg.eye * 0.72)
+          });
+        } else {
+          lineup.push({
+            id: `hs_${i}`, name: `고교 타자 ${i + 1}번`, isLegend: false, bats: Math.random() < 0.35 ? 'L' : 'R',
+            contact: randInt(34, 48), power: randInt(28, 45), eye: randInt(32, 48)
+          });
+        }
+      }
+      return lineup;
+    } else {
+      // KBO opponent lineup with real retired legends + league regulars
+      const teamLegends = RETIRED_BATTERS.filter(b => b.team === oppTeamId);
+      const otherLegends = RETIRED_BATTERS.filter(b => b.team !== oppTeamId).sort(() => Math.random() - 0.5);
+      const chosen = [...teamLegends, ...otherLegends].slice(0, 5);
+      const lineup = [];
+      for (let i = 0; i < 9; i++) {
+        if (i < chosen.length) {
+          const lg = chosen[i];
+          lineup.push({
+            id: lg.id, name: lg.name, isLegend: true, school: lg.school, bats: lg.bats,
+            contact: lg.contact, power: lg.power, eye: lg.eye
+          });
+        } else {
+          lineup.push({
+            id: `kbo_${oppTeamId}_${i}`, name: `KBO 타자 ${i + 1}번`, isLegend: false, bats: Math.random() < 0.42 ? 'L' : 'R',
+            contact: randInt(48, 60), power: randInt(45, 62), eye: randInt(46, 60)
+          });
+        }
+      }
+      return lineup;
+    }
+  }
+
+  function createNewCareer(cfg) {
+    const school = HIGH_SCHOOLS.find(s => s.id === cfg.schoolId) || HIGH_SCHOOLS[0];
+    const slot = ARM_SLOTS.find(s => s.id === cfg.armSlot) || ARM_SLOTS[1];
+    const arch = ARCHETYPES.find(a => a.id === cfg.archetype) || ARCHETYPES[0];
+
+    const startYear = 2027;
+    const pitcher = {
+      name: cfg.name.trim() || '강태풍',
+      throws: cfg.throws,
+      armSlot: cfg.armSlot,
+      archetype: cfg.archetype,
+      schoolId: school.id,
+      schoolName: school.name,
+      age: 16,
+      year: startYear,
+      month: 3, // HS starts March of Grade 1
+      hsGrade: 1,
+      stage: 'HS', // HS | PRO | RETIRED
+      phase: 'HS_MONTH', // HS_MONTH | DRAFT | PRO_OFFSEASON | PRO_CAMP | PRO_SEASON | RETIRED
+      teamId: null,
+      teamName: school.name,
+      role: '선발', // 선발 | 불펜
+      tier: '고교', // 고교 | 2군 | 1군
+      draftInfo: null,
+      // Core ratings
+      veloBase: arch.stats.veloBase + school.bonus.velo + slot.veloMod,
+      veloPot: clamp(arch.stats.veloBase + school.bonus.velo + slot.veloMod + randInt(11, 17), 144, 160),
+      command: clamp(arch.stats.cmd + school.bonus.cmd, 30, 68),
+      stamina: clamp(arch.stats.stam + school.bonus.stam, 38, 72),
+      stuff: clamp(arch.stats.stuff + school.bonus.stuff, 38, 68),
+      learnRate: 1 + school.bonus.learn * 0.05,
+      // Health
+      fatigue: 10,
+      armStress: 5,
+      injuredWeeks: 0,
+      injuryName: null,
+      tommyJohnCount: 0,
+      // Strategy & preferences
+      strategy: 'balanced', // attack | strikeout | groundball | balanced
+      pitchLimit: 105,
+      crisisEnabled: true,
+      salary: 0, // 만원
+      proYears: 0,
+      // Actions remaining in current HS month or Pro camp
+      actionsLeft: 2,
+      // Pitches: 4-seam + 1 chosen secondary pitch
+      pitches: [
+        { code: 'FF', mastery: 45 + (cfg.schoolId === 'bukil' ? 8 : 0), usage: 68, sealed: false, stuffBonus: 0, veloBonus: 0, ivbBonus: 0, hbBonus: 0 },
+        { code: cfg.secondPitch, mastery: 26 + (cfg.archetype === 'crafty' ? 14 : 0), usage: 32, sealed: false, stuffBonus: 0, veloBonus: 0, ivbBonus: 0, hbBonus: 0 }
+      ],
+      learningPitch: null // { code, progress: 0..100 }
+    };
+
+    const firstSeason = createEmptySeasonStats(startYear, 16, 'HS', school.name, '선발', 1.0);
+
+    // Pick 8 retired legends as the player's HS draft class peers
+    const peerPitchers = [...RETIRED_PITCHERS].sort(() => Math.random() - 0.5).slice(0, 5);
+    const peerBatters = [...RETIRED_BATTERS].sort(() => Math.random() - 0.5).slice(0, 5);
+
+    state = {
+      pitcher,
+      currentSeason: firstSeason,
+      seasons: [], // completed seasons
+      proScheduleLeft: 0,
+      gameLogs: [],
+      news: [
+        { tag: '입학', text: `${school.name} 야구부에 입학했습니다. (${slot.name}, 초기 구종: 포심 + ${PITCH_CATALOG[cfg.secondPitch].name})` },
+        { tag: '안내', text: '매월 2회 훈련을 배분하고 전국대회에 등판해 3학년 9월 KBO 신인 드래프트를 준비하세요.' }
+      ],
+      matchups: {}, // batterId -> { name, school, bats, pa, ab, h, hr, bb, so, strikeoutPitches: {} }
+      awards: [],
+      draftPeers: [
+        ...peerPitchers.map(p => ({ name: p.name, school: p.school, pos: '투수', rating: p.tier, team: null, round: null })),
+        ...peerBatters.map(b => ({ name: b.name, school: b.school, pos: '타자', rating: Math.round((b.contact + b.power + b.eye) / 2.2), team: null, round: null }))
+      ],
+      leagueBoard: [],
+      hofReport: null
+    };
+
+    ui.tab = 'career';
+    ui.arsenalFilter = 'current';
+    saveGame();
+    render();
+  }
+
+  function saveGame() {
+    try {
+      if (state) localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+
+  function addNews(tag, text) {
+    state.news.unshift({ tag, text });
+    if (state.news.length > 40) state.news.pop();
+  }
+
+  // =========================================================================
+  // 5. TRAINING, PITCH ACQUISITION, AGING & INJURY RULES
+  // =========================================================================
+  function doTraining(type) {
+    const p = state.pitcher;
+    if (p.actionsLeft <= 0) return;
+
+    if (p.injuredWeeks > 0 && type !== 'rest') {
+      addNews('부상', `${p.injuryName} 재활 중입니다. 회복 훈련만 가능합니다.`);
+      render();
+      return;
+    }
+
+    p.actionsLeft--;
+
+    if (type === 'velo') {
+      const ageFactor = p.age <= 22 ? 1.0 : (p.age <= 27 ? 0.55 : 0.25);
+      const room = Math.max(0.15, (p.veloPot - p.veloBase) * 0.12);
+      const gain = Number((clamp(rand(0.4, 1.0) * ageFactor + room * 0.25, 0.1, 1.3)).toFixed(1));
+      p.veloBase = Number(Math.min(p.veloPot + 2, p.veloBase + gain).toFixed(1));
+      p.stuff = clamp(p.stuff + randInt(0, 2), 20, 82);
+      p.fatigue = clamp(p.fatigue + 16, 0, 100);
+      p.armStress = clamp(p.armStress + 7, 0, 100);
+      addNews('훈련', `웨이트/메카닉 강화: 평균 구속 +${gain}km/h (현재 포심 ${p.veloBase.toFixed(1)}km/h)`);
+    } else if (type === 'command') {
+      const gain = randInt(2, 4);
+      p.command = clamp(p.command + gain, 20, 85);
+      p.fatigue = clamp(p.fatigue + 10, 0, 100);
+      p.armStress = clamp(p.armStress + 3, 0, 100);
+      addNews('훈련', `불펜 릴리스/제구 훈련: 제구력 +${gain} (현재 ${p.command})`);
+    } else if (type === 'mastery') {
+      const active = p.pitches.filter(x => !x.sealed);
+      // Prioritize lowest mastery pitch
+      const target = [...active].sort((a, b) => a.mastery - b.mastery)[0];
+      const gain = Math.round(randInt(6, 11) * p.learnRate);
+      target.mastery = clamp(target.mastery + gain, 0, 100);
+      p.fatigue = clamp(p.fatigue + 11, 0, 100);
+      p.armStress = clamp(p.armStress + 4, 0, 100);
+      addNews('숙련', `${PITCH_CATALOG[target.code].name} 집중 연마: 숙련도 +${gain} (현재 ${target.mastery}/100)`);
+    } else if (type === 'learn') {
+      if (!p.learningPitch) {
+        p.actionsLeft++;
+        ui.tab = 'lab';
+        addNews('안내', '먼저 [구종 랩] 탭에서 습득할 신규 구종을 선택해 주세요.');
+        render();
+        return;
+      }
+      const progGain = Math.round(randInt(26, 38) * p.learnRate);
+      p.learningPitch.progress = Math.min(100, p.learningPitch.progress + progGain);
+      p.fatigue = clamp(p.fatigue + 12, 0, 100);
+      p.armStress = clamp(p.armStress + 5, 0, 100);
+      if (p.learningPitch.progress >= 100) {
+        completeLearnPitch();
+      } else {
+        addNews('구종습득', `${PITCH_CATALOG[p.learningPitch.code].name} 불펜 장착 진행도 ${p.learningPitch.progress}%`);
+      }
+    } else if (type === 'stamina') {
+      const gain = randInt(2, 4);
+      p.stamina = clamp(p.stamina + gain, 20, 85);
+      p.fatigue = clamp(p.fatigue + 12, 0, 100);
+      p.armStress = clamp(p.armStress - 2, 0, 100);
+      addNews('훈련', `러닝·코어 체력 강화: 스태미나 +${gain} (현재 ${p.stamina})`);
+    } else if (type === 'rest') {
+      p.fatigue = clamp(p.fatigue - 32, 0, 100);
+      p.armStress = clamp(p.armStress - 14, 0, 100);
+      if (p.injuredWeeks > 0) {
+        p.injuredWeeks = Math.max(0, p.injuredWeeks - 4);
+        if (p.injuredWeeks === 0) {
+          addNews('복귀', `${p.injuryName} 재활을 마치고 정상 컨디션으로 복귀했습니다!`);
+          p.injuryName = null;
+        } else {
+          addNews('재활', `재활 치료 진행 (복귀까지 약 ${p.injuredWeeks}주)`);
+        }
+      } else {
+        addNews('회복', `충분한 휴식과 보강 운동으로 피로도(${p.fatigue})·팔 부하(${p.armStress})를 낮췄습니다.`);
+      }
+    }
+
+    checkInjuryRisk(false);
+    saveGame();
+    render();
+  }
+
+  function startLearningPitch(code) {
+    const p = state.pitcher;
+    const active = p.pitches.filter(x => !x.sealed);
+    const maxSlots = p.age >= 30 && p.command >= 65 ? 6 : 5;
+    if (active.length >= maxSlots) {
+      addNews('슬롯 제한', `현재 실전 구종이 최대(${maxSlots}개)입니다. 기존 구종을 봉인한 뒤 새 구종을 배우세요.`);
+      render();
+      return;
+    }
+    if (p.pitches.some(x => x.code === code && !x.sealed)) return;
+
+    // If previously sealed, unseal directly!
+    const existingSealed = p.pitches.find(x => x.code === code && x.sealed);
+    if (existingSealed) {
+      existingSealed.sealed = false;
+      existingSealed.usage = 15;
+      normalizeUsage();
+      addNews('리모델링', `봉인했던 ${PITCH_CATALOG[code].name}을(를) 실전 아스널에 재투입했습니다.`);
+      saveGame();
+      render();
+      return;
+    }
+
+    p.learningPitch = { code, progress: 20 };
+    addNews('구종탐색', `${PITCH_CATALOG[code].name} 그립 습득을 시작했습니다! 훈련이나 스프링캠프에서 장착을 완료하세요.`);
+    saveGame();
+    render();
+  }
+
+  function completeLearnPitch() {
+    const p = state.pitcher;
+    if (!p.learningPitch) return;
+    const code = p.learningPitch.code;
+    p.pitches.push({
+      code,
+      mastery: 25,
+      usage: 16,
+      sealed: false,
+      stuffBonus: 0,
+      veloBonus: 0,
+      ivbBonus: 0,
+      hbBonus: 0
+    });
+    p.learningPitch = null;
+    normalizeUsage();
+    const syn = evaluateArsenalSynergy(p.pitches, p);
+    addNews('구종완성', `신규 구종 [${PITCH_CATALOG[code].name}] 실전 장착 완료! (현재 아스널 시너지: ${syn.grade}등급)`);
+  }
+
+  function toggleSealPitch(code) {
+    const p = state.pitcher;
+    const active = p.pitches.filter(x => !x.sealed);
+    const target = p.pitches.find(x => x.code === code);
+    if (!target) return;
+    if (!target.sealed) {
+      if (active.length <= 2) {
+        addNews('안내', '최소 2개 이상의 실전 구종을 유지해야 합니다.');
+        render();
+        return;
+      }
+      target.sealed = true;
+      target.usage = 0;
+      normalizeUsage();
+      addNews('봉인', `${PITCH_CATALOG[code].name}을(를) 봉인했습니다. 과거 기록은 아카이브에 영구 보존됩니다.`);
+    } else {
+      const maxSlots = p.age >= 30 && p.command >= 65 ? 6 : 5;
+      if (active.length >= maxSlots) {
+        addNews('슬롯 제한', `실전 슬롯(${maxSlots}개)이 가득 찼습니다.`);
+        render();
+        return;
+      }
+      target.sealed = false;
+      target.usage = 15;
+      normalizeUsage();
+      addNews('해제', `${PITCH_CATALOG[code].name} 봉인을 해제해 실전에 복귀시켰습니다.`);
+    }
+    saveGame();
+    render();
+  }
+
+  function normalizeUsage() {
+    const active = state.pitcher.pitches.filter(x => !x.sealed);
+    const sum = active.reduce((a, b) => a + Math.max(5, b.usage), 0);
+    active.forEach(x => { x.usage = Math.round((Math.max(5, x.usage) / sum) * 100); });
+    // Fix rounding drift
+    const diff = 100 - active.reduce((a, b) => a + b.usage, 0);
+    if (active[0]) active[0].usage += diff;
+  }
+
+  function checkInjuryRisk(afterGame) {
+    const p = state.pitcher;
+    if (p.injuredWeeks > 0) return;
+    if (p.armStress < 68 && p.fatigue < 82) return;
+
+    const risk = ((Math.max(0, p.armStress - 62) * 0.0045) + (Math.max(0, p.fatigue - 78) * 0.003)) * (afterGame ? 1.25 : 0.65);
+    if (Math.random() < risk) {
+      const roll = Math.random();
+      if (p.armStress >= 88 && roll < 0.25) {
+        p.injuryName = '팔꿈치 인대 파열 (토미존 수술)';
+        p.injuredWeeks = 48;
+        p.tommyJohnCount++;
+        p.armStress = 25;
+        p.fatigue = 15;
+        p.command = Math.max(25, p.command - 4);
+        addNews('치명적 부상', `팔꿈치 인대 파열 진단을 받아 토미존 수술을 진행합니다. 약 1년 재활이 필요합니다.`);
+      } else if (roll < 0.62) {
+        p.injuryName = '어깨 염증 / 내복사근 염좌';
+        p.injuredWeeks = randInt(4, 8);
+        p.armStress = Math.max(20, p.armStress - 25);
+        addNews('부상', `${p.injuryName} 발생 (${p.injuredWeeks}주 결장). 팔 부하 관리가 필요합니다.`);
+      } else {
+        p.injuryName = '손가락 물집 / 경미한 근육 뭉침';
+        p.injuredWeeks = randInt(1, 2);
+        p.fatigue = Math.max(10, p.fatigue - 20);
+        addNews('경미한 부상', `${p.injuryName}으로 ${p.injuredWeeks}주 휴식을 취합니다.`);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 6. GAME SIMULATION (FULL START OR INTERACTIVE CRISIS)
+  // =========================================================================
+  function startGameSimulation({ oppName, oppTeamId, pf, teamDef, isTournament, interactive, onComplete }) {
+    const p = state.pitcher;
+    const synergy = evaluateArsenalSynergy(p.pitches, p);
+    const activePitches = p.pitches.filter(x => !x.sealed);
+    const lineup = createOpponentLineup(p.stage, oppTeamId);
+
+    const isStarter = p.role === '선발';
+    const maxInnings = p.stage === 'HS' ? (p.hsGrade === 1 ? 4 : (p.hsGrade === 2 ? 7 : 9)) : (isStarter ? 9 : 2);
+    const targetPitches = isStarter ? (p.stage === 'HS' ? Math.min(p.pitchLimit, p.hsGrade === 1 ? 65 : 105) : p.pitchLimit) : 35;
+
+    const ctx = {
+      oppName, oppTeamId, pf, teamDef, isTournament, onComplete,
+      lineup, synergy, activePitches,
+      inning: isStarter ? 1 : 8,
+      maxInnings: isStarter ? maxInnings : 9,
+      targetPitches,
+      batterIdx: 0,
+      outs: 0,
+      bases: 0,
+      balls: 0,
+      strikes: 0,
+      gamePitches: 0,
+      gameOuts: 0,
+      gameH: 0,
+      gameR: 0,
+      gameER: 0,
+      gameBB: 0,
+      gameSO: 0,
+      gameHR: 0,
+      crisisTriggered: false,
+      pitchCounts: {},
+      highlights: [],
+      interactive: interactive && p.crisisEnabled
+    };
+
+    runGameLoop(ctx);
+  }
+
+  function runGameLoop(ctx) {
+    const p = state.pitcher;
+    const st = state.currentSeason;
+
+    while (ctx.inning <= ctx.maxInnings) {
+      if (ctx.outs >= 3) {
+        ctx.outs = 0;
+        ctx.bases = 0;
+        ctx.balls = 0;
+        ctx.strikes = 0;
+        ctx.inning++;
+        // Check if pulled between innings
+        if (ctx.inning > ctx.maxInnings || ctx.gamePitches >= ctx.targetPitches - 12 || ctx.gameR >= 7) {
+          break;
+        }
+        // High school overuse dilemma in 8th/9th of tournament!
+        if (p.stage === 'HS' && ctx.isTournament && ctx.inning === 9 && ctx.gamePitches >= 95 && ctx.gameR <= 2 && !ctx.crisisTriggered && ctx.interactive) {
+          ctx.crisisTriggered = true;
+          ui.activeCrisis = { type: 'overuse', ctx };
+          render();
+          return;
+        }
+        continue;
+      }
+
+      const batter = ctx.lineup[ctx.batterIdx % 9];
+      const ttoIdx = Math.floor(ctx.batterIdx / 9);
+
+      // Trigger interactive crisis moment once per game if enabled (runners in scoring position & legend batter or late inning)
+      const runnersInScoring = (ctx.bases & 2) || (ctx.bases & 4);
+      if (ctx.interactive && !ctx.crisisTriggered && ctx.balls === 0 && ctx.strikes === 0 && runnersInScoring && (batter.isLegend || ctx.inning >= 6)) {
+        ctx.crisisTriggered = true;
+        ui.activeCrisis = { type: 'atbat', ctx, batter, ttoIdx, log: [] };
+        render();
+        return;
+      }
+
+      const pitch = selectPitchForCount(ctx.activePitches, ctx.synergy, ctx.balls, ctx.strikes, batter.bats, p.throws, p.strategy);
+      const res = simulateSinglePitch({
+        pitcher: p, pitch, synergy: ctx.synergy, batter,
+        balls: ctx.balls, strikes: ctx.strikes, outs: ctx.outs, bases: ctx.bases,
+        ttoIdx, gamePitches: ctx.gamePitches, teamDef: ctx.teamDef, pf: ctx.pf,
+        intentZone: null, strategy: p.strategy
+      });
+
+      applyPitchOutcomeToGame(ctx, batter, res, ttoIdx);
+
+      // Emergency hook mid-inning if blown up
+      if (ctx.gamePitches >= ctx.targetPitches + 20 || ctx.gameR >= 8) {
+        break;
+      }
+    }
+
+    finalizeGame(ctx);
+  }
+
+  function applyPitchOutcomeToGame(ctx, batter, res, ttoIdx) {
+    const st = state.currentSeason;
+    recordPitchToStats(st, res, ttoIdx);
+    ctx.gamePitches++;
+    ctx.pitchCounts[res.pitchCode] = (ctx.pitchCounts[res.pitchCode] || 0) + 1;
+
+    const outsAdded = res.newOuts - ctx.outs;
+    ctx.gameOuts += outsAdded;
+    st.outs += outsAdded;
+
+    if (res.runsScored > 0) {
+      ctx.gameR += res.runsScored;
+      // 93% of runs are earned
+      const er = Math.random() < 0.93 ? res.runsScored : Math.max(0, res.runsScored - 1);
+      ctx.gameER += er;
+      st.r += res.runsScored;
+      st.er += er;
+    }
+
+    ctx.balls = res.newBalls;
+    ctx.strikes = res.newStrikes;
+    ctx.outs = res.newOuts;
+    ctx.bases = res.newBases;
+
+    if (res.abEnd) {
+      if (res.outcome === 'walk') ctx.gameBB++;
+      if (res.outcome === 'strikeout_swinging' || res.outcome === 'strikeout_looking') ctx.gameSO++;
+      if (res.hitType) ctx.gameH++;
+      if (res.hitType === 'HR') ctx.gameHR++;
+
+      // Track Legend Batter Matchups!
+      if (batter.isLegend) {
+        if (!state.matchups[batter.id]) {
+          state.matchups[batter.id] = {
+            id: batter.id, name: batter.name, school: batter.school, bats: batter.bats,
+            pa: 0, ab: 0, h: 0, hr: 0, bb: 0, so: 0, strikeoutPitches: {}, lastResult: ''
+          };
+        }
+        const m = state.matchups[batter.id];
+        m.pa++;
+        if (res.outcome === 'walk') { m.bb++; m.lastResult = '볼넷'; }
+        else if (res.outcome === 'strikeout_swinging' || res.outcome === 'strikeout_looking') {
+          m.ab++; m.so++;
+          m.strikeoutPitches[res.pitchCode] = (m.strikeoutPitches[res.pitchCode] || 0) + 1;
+          m.lastResult = `${PITCH_CATALOG[res.pitchCode].name} 삼진`;
+          ctx.highlights.push(`${batter.name} 삼진 (${PITCH_CATALOG[res.pitchCode].name} ${res.velo}km/h)`);
+        } else {
+          m.ab++;
+          if (res.hitType) {
+            m.h++;
+            if (res.hitType === 'HR') {
+              m.hr++;
+              m.lastResult = `${PITCH_CATALOG[res.pitchCode].name} 피홈런`;
+              ctx.highlights.push(`${batter.name}에게 피홈런 (${PITCH_CATALOG[res.pitchCode].name})`);
+            } else {
+              m.lastResult = `${res.hitType}`;
+            }
+          } else {
+            m.lastResult = '범타 처리';
+          }
+        }
+      }
+
+      ctx.batterIdx++;
+    }
+  }
+
+  function handleCrisisPitch(pitchCode, intentZone) {
+    const crisis = ui.activeCrisis;
+    if (!crisis || crisis.type !== 'atbat') return;
+    const { ctx, batter, ttoIdx } = crisis;
+    const p = state.pitcher;
+    const pitch = p.pitches.find(x => x.code === pitchCode);
+    if (!pitch) return;
+
+    const res = simulateSinglePitch({
+      pitcher: p, pitch, synergy: ctx.synergy, batter,
+      balls: ctx.balls, strikes: ctx.strikes, outs: ctx.outs, bases: ctx.bases,
+      ttoIdx, gamePitches: ctx.gamePitches, teamDef: ctx.teamDef, pf: ctx.pf,
+      intentZone, strategy: p.strategy
+    });
+
+    const outcomeLabel = {
+      ball: '볼', called_strike: '루킹 스트라이크', whiff: '헛스윙!', foul: '파울',
+      walk: '볼넷 허용', strikeout_swinging: '헛스윙 삼진!', strikeout_looking: '루킹 삼진!',
+      '1B': '안타 허용', '2B': '2루타 허용', '3B': '3루타 허용', hr: '홈런 허용!',
+      out_gb: '땅볼 아웃!', out_fb: '뜬공 아웃!', out_ld: '직선타 아웃!', gidp: '병살타 완성!'
+    }[res.outcome] || res.outcome;
+
+    crisis.log.push(`${PITCH_CATALOG[pitchCode].name} ${res.velo}km/h (${res.inZone ? '존 안' : '존 밖'}) → ${outcomeLabel} (RV ${res.deltaRV >= 0 ? '+' : ''}${res.deltaRV.toFixed(2)})`);
+    applyPitchOutcomeToGame(ctx, batter, res, ttoIdx);
+
+    if (res.abEnd || ctx.outs >= 3) {
+      ui.activeCrisis = null;
+      runGameLoop(ctx);
+    } else {
+      render();
+    }
+  }
+
+  function handleOveruseChoice(pushThrough) {
+    const crisis = ui.activeCrisis;
+    if (!crisis || crisis.type !== 'overuse') return;
+    const { ctx } = crisis;
+    ui.activeCrisis = null;
+    if (pushThrough) {
+      ctx.targetPitches = 140;
+      state.pitcher.armStress = clamp(state.pitcher.armStress + 14, 0, 100);
+      addNews('투혼', '9회 완투를 강행합니다! (스카우트 호평, 팔 부하 +14)');
+      runGameLoop(ctx);
+    } else {
+      addNews('관리', '감독에게 교체를 요청해 팔을 보호했습니다.');
+      finalizeGame(ctx);
+    }
+  }
+
+  function finalizeGame(ctx) {
+    const p = state.pitcher;
+    const st = state.currentSeason;
+    const isStarter = p.role === '선발';
+
+    st.g++;
+    if (isStarter) st.gs++;
+
+    // Win / Loss / Save / CG / SHO calculation
+    const teamObj = KBO_TEAMS.find(t => t.id === p.teamId);
+    const runSupport = p.stage === 'HS' ? randInt(2, 7) : Math.max(0, Math.round(4.4 + ((teamObj?.off || 55) - 55) * 0.08 + randn() * 2.2));
+    let decision = 'ND';
+    if (isStarter) {
+      if (ctx.gameOuts >= 15 && runSupport > ctx.gameR) { st.w++; decision = '승'; }
+      else if (runSupport < ctx.gameR) { st.l++; decision = '패'; }
+      if (ctx.gameOuts >= 27) {
+        st.cg++;
+        if (ctx.gameR === 0) {
+          st.sho++;
+          if (ctx.gameH === 0) {
+            state.awards.push(`${p.year}년 노히트노런 (${ctx.oppName}전)`);
+            addNews('대기록', `${ctx.oppName}전에서 노히트노런을 달성했습니다!!`);
+          }
+        }
+      }
+    } else {
+      if (ctx.gameR === 0 && Math.random() < 0.45) { st.sv++; decision = '세'; }
+      else if (ctx.gameR >= 2) { st.l++; decision = '패'; }
+    }
+
+    // Mastery growth from real-game pitches thrown!
+    Object.entries(ctx.pitchCounts).forEach(([code, cnt]) => {
+      const pt = p.pitches.find(x => x.code === code);
+      if (pt && cnt >= 6) {
+        const gain = clamp(Math.round((cnt / 18) * p.learnRate), 1, 3);
+        pt.mastery = clamp(pt.mastery + gain, 0, 100);
+      }
+    });
+
+    // Fatigue & Arm Stress accrual (weighted by pitch armStress)
+    let weightedStress = 0;
+    Object.entries(ctx.pitchCounts).forEach(([code, cnt]) => {
+      weightedStress += cnt * (PITCH_CATALOG[code]?.armStress || 1.0);
+    });
+    const overLimit = Math.max(0, ctx.gamePitches - 100);
+    p.fatigue = clamp(p.fatigue + Math.round(ctx.gamePitches * 0.30) - (isStarter ? 18 : 6), 5, 100);
+    p.armStress = clamp(p.armStress + Math.round(weightedStress * 0.055 + overLimit * 0.25) - 3, 0, 100);
+
+    // Game Score (Bill James style)
+    const gsc = Math.round(50 + ctx.gameOuts + Math.max(0, Math.floor(ctx.gameOuts / 3) - 4) * 2 + ctx.gameSO - ctx.gameH * 2 - ctx.gameER * 4 - (ctx.gameR - ctx.gameER) * 2 - ctx.gameBB);
+
+    const logItem = {
+      date: p.stage === 'HS' ? `고${p.hsGrade} ${p.month}월` : `${p.year}년 #${st.g}G`,
+      opp: ctx.oppName,
+      decision,
+      ip: formatIP(ctx.gameOuts),
+      h: ctx.gameH,
+      r: ctx.gameR,
+      er: ctx.gameER,
+      bb: ctx.gameBB,
+      so: ctx.gameSO,
+      hr: ctx.gameHR,
+      pitches: ctx.gamePitches,
+      gsc,
+      highlights: ctx.highlights.slice(0, 2)
+    };
+    state.gameLogs.unshift(logItem);
+    if (state.gameLogs.length > 35) state.gameLogs.pop();
+
+    if (p.stage === 'PRO') {
+      state.proScheduleLeft = Math.max(0, state.proScheduleLeft - 1);
+    }
+
+    checkInjuryRisk(true);
+    saveGame();
+    if (typeof ctx.onComplete === 'function') {
+      ctx.onComplete();
+    } else {
+      render();
+    }
+  }
+
+  // =========================================================================
+  // 7. TIMELINE PROGRESSION (HS MONTHS -> DRAFT -> PRO SEASONS -> HOF)
+  // =========================================================================
+  function advanceHsMonth() {
+    const p = state.pitcher;
+    if (p.stage !== 'HS') return;
+
+    // Tournament game if applicable
+    const tourney = HS_TOURNAMENTS[p.month];
+    if (tourney && p.injuredWeeks === 0) {
+      const oppSchool = HIGH_SCHOOLS.filter(s => s.id !== p.schoolId)[randInt(0, HIGH_SCHOOLS.length - 2)];
+      startGameSimulation({
+        oppName: `${oppSchool.name} (${tourney.split(' ')[0]})`,
+        oppTeamId: null,
+        pf: 1.0,
+        teamDef: 50,
+        isTournament: true,
+        interactive: true,
+        onComplete: finishHsMonthAdvance
+      });
+      return;
+    } else if (p.injuredWeeks > 0) {
+      p.injuredWeeks = Math.max(0, p.injuredWeeks - 4);
+      if (p.injuredWeeks === 0) {
+        addNews('복귀', `${p.injuryName}에서 회복했습니다.`);
+        p.injuryName = null;
+      }
+    }
+
+    finishHsMonthAdvance();
+  }
+
+  function finishHsMonthAdvance() {
+    const p = state.pitcher;
+    // Monthly natural youth growth & recovery
+    p.fatigue = clamp(p.fatigue - 18, 0, 100);
+    p.armStress = clamp(p.armStress - 4, 0, 100);
+    if (Math.random() < 0.45 && p.veloBase < p.veloPot) {
+      p.veloBase = Number((p.veloBase + 0.3).toFixed(1));
+    }
+
+    // Check for Draft in Grade 3 September!
+    if (p.hsGrade === 3 && p.month === 9) {
+      runKboDraft();
+      return;
+    }
+
+    // Advance month (skip off-months nicely: 3..11 -> next year 3)
+    p.month++;
+    if (p.month > 11) {
+      // End of HS school year
+      state.seasons.push(state.currentSeason);
+      p.year++;
+      p.age++;
+      p.hsGrade++;
+      p.month = 3;
+      state.currentSeason = createEmptySeasonStats(p.year, p.age, 'HS', p.schoolName, '선발', 1.0);
+      addNews('진급', `${p.schoolName} ${p.hsGrade}학년 새 학기가 시작되었습니다!`);
+    }
+    p.actionsLeft = 2;
+    saveGame();
+    render();
+  }
+
+  function runKboDraft() {
+    const p = state.pitcher;
+    // Save final HS year
+    state.seasons.push(state.currentSeason);
+
+    const hsAgg = mergeSeasonStats(state.seasons.filter(s => s.stage === 'HS'), 'HS');
+    const hsDer = computeDerivedStats(hsAgg);
+    const syn = evaluateArsenalSynergy(p.pitches, p);
+
+    // Draft evaluation score (0..100)
+    const veloScore = clamp((p.veloBase - 132) * 3.8, 5, 100);
+    const statScore = hsDer.ip >= 15 ? clamp((5.2 - hsDer.fip) * 22 + hsDer.k9 * 2.8, 10, 100) : 45;
+    const synScore = syn.score;
+    const cmdScore = p.command * 1.15;
+    const injPen = p.tommyJohnCount * 15 + (p.armStress > 75 ? 8 : 0);
+
+    const draftScore = clamp(Math.round(veloScore * 0.32 + statScore * 0.28 + synScore * 0.20 + cmdScore * 0.20 - injPen), 20, 99);
+
+    let round = 1, pickInRound = 1, bonusMoney = 0;
+    if (draftScore >= 82) { round = 1; pickInRound = randInt(1, 3); bonusMoney = 45000 - (pickInRound - 1) * 5000; }
+    else if (draftScore >= 72) { round = 1; pickInRound = randInt(4, 10); bonusMoney = 30000 - (pickInRound - 4) * 1500; }
+    else if (draftScore >= 63) { round = 2; pickInRound = randInt(1, 10); bonusMoney = 16000; }
+    else if (draftScore >= 54) { round = randInt(3, 4); pickInRound = randInt(1, 10); bonusMoney = 9000; }
+    else if (draftScore >= 44) { round = randInt(5, 7); pickInRound = randInt(1, 10); bonusMoney = 5000; }
+    else { round = randInt(8, 10); pickInRound = randInt(1, 10); bonusMoney = 3000; }
+
+    const overallPick = (round - 1) * 10 + pickInRound;
+    const team = KBO_TEAMS[randInt(0, KBO_TEAMS.length - 1)];
+
+    // Assign teams & rounds to retired legend draft peers
+    const sortedPeers = [...state.draftPeers].sort((a, b) => b.rating - a.rating);
+    sortedPeers.forEach((peer, idx) => {
+      const t = KBO_TEAMS[(idx + randInt(0, 9)) % KBO_TEAMS.length];
+      peer.team = t.name;
+      peer.round = idx < 3 ? '1라운드 상위' : (idx < 7 ? '1~2라운드' : '3~5라운드');
+    });
+    state.draftPeers = sortedPeers;
+
+    p.draftInfo = { round, pickInRound, overallPick, teamId: team.id, teamName: team.name, bonusMoney, draftScore };
+    p.teamId = team.id;
+    p.teamName = team.name;
+    p.stage = 'PRO';
+    p.phase = 'DRAFT';
+    p.salary = 3000; // KBO 최저연봉 3천만원 시작
+    p.tier = round <= 2 ? '1군' : '2군';
+    p.role = round <= 3 ? '선발' : '불펜';
+
+    addNews('드래프트', `[${team.name}] ${round}라운드 전체 ${overallPick}순위 지명! (계약금 ${(bonusMoney / 10000).toFixed(1)}억 원)`);
+    saveGame();
+    render();
+  }
+
+  function enterProCamp() {
+    const p = state.pitcher;
+    p.year++;
+    p.age++;
+    p.proYears++;
+    p.phase = 'PRO_CAMP';
+    p.actionsLeft = 3; // Spring camp gives 3 focused training/remodeling slots
+    const team = KBO_TEAMS.find(t => t.id === p.teamId) || KBO_TEAMS[0];
+    state.currentSeason = createEmptySeasonStats(p.year, p.age, 'PRO', team.name, p.role, team.pf);
+    addNews('스프링캠프', `${p.year}시즌 ${team.name} 스프링캠프 합류! (${p.tier} ${p.role}, 구종 장착·리모델링 적기)`);
+    saveGame();
+    render();
+  }
+
+  function startProSeason() {
+    const p = state.pitcher;
+    p.phase = 'PRO_SEASON';
+    state.proScheduleLeft = p.role === '선발' ? 28 : 52;
+    addNews('개막', `${p.year} KBO 정규시즌 개막! (${p.role} 로테이션, 예정 등판 ${state.proScheduleLeft}경기)`);
+    saveGame();
+    render();
+  }
+
+  function playProGames(count) {
+    const p = state.pitcher;
+    if (p.phase !== 'PRO_SEASON') return;
+    const team = KBO_TEAMS.find(t => t.id === p.teamId) || KBO_TEAMS[0];
+
+    const gamesToRun = Math.min(count, state.proScheduleLeft);
+    for (let i = 0; i < gamesToRun; i++) {
+      if (p.injuredWeeks > 0) {
+        p.injuredWeeks = Math.max(0, p.injuredWeeks - 1);
+        state.proScheduleLeft = Math.max(0, state.proScheduleLeft - 1);
+        p.fatigue = clamp(p.fatigue - 12, 0, 100);
+        if (p.injuredWeeks === 0) {
+          addNews('복귀', `${p.injuryName} 재활 완료 후 로테이션 복귀!`);
+          p.injuryName = null;
+        }
+        continue;
+      }
+
+      const opp = KBO_TEAMS.filter(t => t.id !== team.id)[randInt(0, KBO_TEAMS.length - 2)];
+      const isHome = Math.random() < 0.5;
+      const gamePf = isHome ? team.pf : opp.pf;
+      const interactive = count === 1;
+
+      startGameSimulation({
+        oppName: `${opp.name} (${isHome ? '홈' : '원정'})`,
+        oppTeamId: opp.id,
+        pf: gamePf,
+        teamDef: team.def,
+        isTournament: false,
+        interactive,
+        onComplete: interactive ? () => {
+          if (state.proScheduleLeft <= 0) finishProSeason();
+          else render();
+        } : null
+      });
+
+      if (ui.activeCrisis || interactive) return;
+    }
+
+    if (state.proScheduleLeft <= 0) {
+      finishProSeason();
+    } else {
+      saveGame();
+      render();
+    }
+  }
+
+  function finishProSeason() {
+    const p = state.pitcher;
+    const st = state.currentSeason;
+    const der = computeDerivedStats(st);
+
+    // Build league WAR leaderboard with retired legend pitchers
+    const board = RETIRED_PITCHERS.slice(0, 14).map(lp => {
+      const baseWar = (lp.tier - 73) * 0.30 + randn() * 1.1;
+      const war = Number(clamp(baseWar, 0.2, 8.8).toFixed(2));
+      const era = Number(clamp(4.9 - war * 0.34 + randn() * 0.28, 1.75, 5.40).toFixed(2));
+      const fip = Number(clamp(era + randn() * 0.22, 1.85, 5.30).toFixed(2));
+      const team = KBO_TEAMS.find(t => t.id === lp.team)?.name || 'KBO';
+      return { name: lp.name, team, war, era, fip, isPlayer: false };
+    });
+
+    if (der.ip > 0) {
+      board.push({
+        name: p.name, team: p.teamName,
+        war: Number(der.fwar.toFixed(2)),
+        era: Number(der.era.toFixed(2)),
+        fip: Number(der.fip.toFixed(2)),
+        isPlayer: true
+      });
+    }
+    board.sort((a, b) => b.war - a.war);
+    state.leagueBoard = board;
+
+    // Awards check
+    const playerRank = board.findIndex(x => x.isPlayer) + 1;
+    if (p.proYears === 1 && der.fwar >= 2.2) {
+      state.awards.push(`${p.year} KBO 신인왕 (WAR ${der.fwar.toFixed(1)})`);
+      addNews('수상', `${p.year}년 KBO 신인왕을 수상했습니다!`);
+    }
+    if (playerRank === 1 && der.ip >= 120) {
+      state.awards.push(`${p.year} 최동원상 / 리그 WAR 1위 (${der.fwar.toFixed(1)})`);
+      addNews('수상', `${p.year}년 리그 투수 WAR 1위 & 최동원상 수상!!`);
+    } else if (playerRank > 0 && playerRank <= 3 && der.ip >= 120) {
+      state.awards.push(`${p.year} 골든글러브 후보 (WAR ${playerRank}위)`);
+    }
+
+    // Promotion from 2군 to 1군 if pitched well
+    if (p.tier === '2군' && (der.fip <= 3.8 || p.proYears >= 2)) {
+      p.tier = '1군';
+      p.role = '선발';
+      addNews('콜업', '우수한 성적을 인정받아 다음 시즌 1군 선발 로테이션에 합류합니다!');
+    }
+
+    // Salary update
+    const newSalary = Math.max(3000, Math.round(p.salary * 0.65 + Math.max(0, der.fwar) * 14000 + 2500));
+    p.salary = Math.min(250000, newSalary);
+
+    // Save completed season
+    state.seasons.push(st);
+
+    // Apply Aging Curve & Pitch Maintenance Cost!
+    applyOffseasonAging();
+
+    if (p.age >= 40) {
+      retireCareer();
+      return;
+    }
+
+    p.phase = 'PRO_OFFSEASON';
+    saveGame();
+    render();
+  }
+
+  function applyOffseasonAging() {
+    const p = state.pitcher;
+    const active = p.pitches.filter(x => !x.sealed);
+
+    // Pitch maintenance cost for 5+ pitches
+    if (active.length >= 5) {
+      const decay = active.length === 5 ? 3 : 6;
+      active.forEach(x => { x.mastery = Math.max(20, x.mastery - decay); });
+      addNews('구종 유지비', `보유 구종 ${active.length}개 관리 부담으로 전체 구종 숙련도가 소폭(-${decay}) 하락했습니다.`);
+    }
+
+    // Aging curve
+    if (p.age <= 22) {
+      const vGain = Number(rand(0.4, 1.1).toFixed(1));
+      p.veloBase = Number(Math.min(p.veloPot, p.veloBase + vGain).toFixed(1));
+      p.stuff = clamp(p.stuff + randInt(1, 2), 20, 84);
+      addNews('성장기', `신체 성장으로 기본 구속 +${vGain}km/h 상승!`);
+    } else if (p.age <= 30) {
+      p.command = clamp(p.command + randInt(1, 2), 20, 86);
+      addNews('전성기', `전성기 구간 유지 — 제구력과 경기 운영이 한층 원숙해졌습니다.`);
+    } else if (p.age <= 35) {
+      const vDrop = Number(rand(0.7, 1.3).toFixed(1));
+      p.veloBase = Number(Math.max(128, p.veloBase - vDrop).toFixed(1));
+      p.command = clamp(p.command + randInt(1, 3), 20, 90);
+      addNews('에이징', `노쇠화 시작: 평균 구속 -${vDrop}km/h, 대신 제구력이 상승했습니다. 싱커·체인지업 등 구종 리모델링을 고려하세요!`);
+    } else {
+      const vDrop = Number(rand(1.2, 2.0).toFixed(1));
+      p.veloBase = Number(Math.max(122, p.veloBase - vDrop).toFixed(1));
+      p.stamina = Math.max(28, p.stamina - randInt(2, 4));
+      addNews('황혼기', `베테랑 황혼기: 구속 -${vDrop}km/h, 스태미나 하락. 불펜 전환이나 은퇴 시점을 고민할 때입니다.`);
+    }
+
+    // Offseason recovery
+    p.fatigue = 5;
+    p.armStress = clamp(p.armStress - 24, 0, 100);
+  }
+
+  function changeRoleOrFA(newTeamId, newRole) {
+    const p = state.pitcher;
+    if (newTeamId && newTeamId !== p.teamId) {
+      const t = KBO_TEAMS.find(x => x.id === newTeamId);
+      if (t) {
+        p.teamId = t.id;
+        p.teamName = t.name;
+        addNews('FA 이적', `FA 권리를 행사해 [${t.name}](${t.stadium}, 파크팩터 ${t.pf.toFixed(2)})와 계약했습니다!`);
+      }
+    }
+    if (newRole) {
+      p.role = newRole;
+      addNews('보직 변경', `다음 시즌 보직을 [${newRole}]으로 전환합니다.`);
+    }
+    saveGame();
+    render();
+  }
+
+  function retireCareer() {
+    const p = state.pitcher;
+    if (p.phase === 'PRO_SEASON' && state.currentSeason.outs > 0) {
+      state.seasons.push(state.currentSeason);
+    }
+    p.stage = 'RETIRED';
+    p.phase = 'RETIRED';
+
+    const proSeasons = state.seasons.filter(s => s.stage === 'PRO');
+    const proAgg = mergeSeasonStats(proSeasons, 'PRO');
+    const der = computeDerivedStats(proAgg);
+
+    // Hall of Fame vote calculation
+    const warScore = der.fwar * 1.35;
+    const countScore = (proAgg.w * 0.25) + (proAgg.so * 0.015) + (state.awards.length * 4.5);
+    const votePct = clamp(Number((warScore + countScore).toFixed(1)), 0, 99.4);
+    const inducted = votePct >= 75.0;
+    const retiredNumber = inducted || (proAgg.w >= 130 && new Set(proSeasons.map(s => s.teamName)).size === 1);
+
+    // Find best career pitch by RV
+    const pitchesArr = Object.values(proAgg.pitchStats).sort((a, b) => b.rv - a.rv);
+    const bestPitch = pitchesArr[0] ? `${PITCH_CATALOG[pitchesArr[0].code].name} (통산 RV ${pitchesArr[0].rv >= 0 ? '+' : ''}${pitchesArr[0].rv.toFixed(1)})` : '없음';
+
+    state.hofReport = {
+      votePct,
+      inducted,
+      retiredNumber,
+      bestPitch,
+      summary: inducted
+        ? `${p.name}은(는) 통산 fWAR ${der.fwar.toFixed(1)}, ${proAgg.w}승 ${proAgg.so}탈삼진의 위대한 족적을 남기며 KBO 명예의 전당에 헌액되었습니다.`
+        : `${p.name}은(는) ${proSeasons.length}시즌 동안 마운드를 지키며 통산 ${proAgg.w}승 ${proAgg.so}탈삼진(fWAR ${der.fwar.toFixed(1)})을 기록하고 현역에서 물러났습니다.`
+    };
+
+    ui.tab = 'archive';
+    saveGame();
+    render();
+  }
+
+  // =========================================================================
+  // 8. SVG VISUALIZATIONS (MOVEMENT PLOT & CAREER TREND CHART)
+  // =========================================================================
+  function getCssColor(varName, fallback) {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      return v || fallback;
+    } catch (_) { return fallback; }
+  }
+
+  function renderMovementPlotSVG(pitches, pitcher, previewCode) {
+    const W = 380, H = 330, pad = 42;
+    const xMin = -45, xMax = 45;
+    const yMin = -40, yMax = 55;
+    const sx = (hb) => pad + ((hb - xMin) / (xMax - xMin)) * (W - pad * 2);
+    const sy = (ivb) => H - pad - ((ivb - yMin) / (yMax - yMin)) * (H - pad * 2);
+
+    const gridColor = getCssColor('--border', '#334155');
+    const muted = getCssColor('--muted-foreground', '#94a3b8');
+    const fg = getCssColor('--foreground', '#e2e8f0');
+
+    const active = pitches.filter(x => !x.sealed);
+    const syn = evaluateArsenalSynergy(pitches, pitcher);
+
+    let circles = '';
+    active.forEach(pt => {
+      const info = syn.perPitch[pt.code];
+      const cat = PITCH_CATALOG[pt.code];
+      const cx = sx(clamp(info.hb, xMin + 3, xMax - 3));
+      const cy = sy(clamp(info.ivb, yMin + 3, yMax - 3));
+      const r = clamp(10 + (pt.usage || 15) * 0.16, 11, 21);
+      const col = `var(--chart-${cat.colorIdx})`;
+      circles += `
+        <g>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.82" stroke="${fg}" stroke-width="1.5" />
+          <text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary-foreground)">${pt.code}</text>
+          <text x="${cx.toFixed(1)}" y="${(cy - r - 4).toFixed(1)}" text-anchor="middle" font-size="12" fill="${fg}">${cat.name.split(' ')[0]} ${info.velo.toFixed(0)}</text>
+        </g>
+      `;
+    });
+
+    if (previewCode && !active.some(x => x.code === previewCode)) {
+      const dummy = { code: previewCode, mastery: 60, usage: 18, sealed: false };
+      const pPhys = getPitchPhysics(dummy, pitcher);
+      const cx = sx(clamp(pPhys.hb, xMin + 3, xMax - 3));
+      const cy = sy(clamp(pPhys.ivb, yMin + 3, yMax - 3));
+      circles += `
+        <g>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="15" fill="var(--primary)" fill-opacity="0.22" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${fg}">${previewCode}?</text>
+          <text x="${cx.toFixed(1)}" y="${(cy - 19).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--primary)">미리보기 ${pPhys.velo.toFixed(0)}km</text>
+        </g>
+      `;
+    }
+
+    const x0 = sx(0).toFixed(1), y0 = sy(0).toFixed(1);
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full max-w-[420px] mx-auto block select-none" role="img" aria-label="구종 무브먼트 차트">
+        <rect x="${pad}" y="${pad}" width="${W - pad * 2}" height="${H - pad * 2}" fill="var(--secondary)" fill-opacity="0.35" stroke="${gridColor}" rx="6" />
+        <line x1="${x0}" y1="${pad}" x2="${x0}" y2="${H - pad}" stroke="${gridColor}" stroke-dasharray="4 4" />
+        <line x1="${pad}" y1="${y0}" x2="${W - pad}" y2="${y0}" stroke="${gridColor}" stroke-dasharray="4 4" />
+        <text x="${W / 2}" y="20" text-anchor="middle" font-size="12" fill="${muted}">▲ 상하 무브먼트 상승 (라이징 IVB +cm)</text>
+        <text x="${W / 2}" y="${H - 10}" text-anchor="middle" font-size="12" fill="${muted}">▼ 낙차 (드롭 IVB -cm)</text>
+        <text x="${pad + 4}" y="${Number(y0) - 6}" text-anchor="start" font-size="12" fill="${muted}">◀ 글러브사이드</text>
+        <text x="${W - pad - 4}" y="${Number(y0) - 6}" text-anchor="end" font-size="12" fill="${muted}">암사이드 ▶</text>
+        ${circles}
+      </svg>
+    `;
+  }
+
+  function renderCareerTrendSVG(proSeasons) {
+    if (proSeasons.length === 0) {
+      return `<div class="text-xs text-[var(--muted-foreground)] py-8 text-center">프로 1시즌 이상 완료하면 연도별 WAR · ERA · FIP 추이 그래프가 표시됩니다.</div>`;
+    }
+    const W = 680, H = 220, padL = 44, padR = 24, padT = 24, padB = 34;
+    const maxWar = Math.max(5, ...proSeasons.map(s => Math.ceil(computeDerivedStats(s).fwar + 1)));
+    const minWar = Math.min(0, ...proSeasons.map(s => Math.floor(computeDerivedStats(s).fwar)));
+    const span = Math.max(1, maxWar - minWar);
+
+    const sx = (i) => padL + (proSeasons.length === 1 ? (W - padL - padR) / 2 : (i / (proSeasons.length - 1)) * (W - padL - padR));
+    const sy = (val) => H - padB - ((val - minWar) / span) * (H - padT - padB);
+
+    const pts = proSeasons.map((s, i) => {
+      const d = computeDerivedStats(s);
+      return { x: sx(i), y: sy(d.fwar), war: d.fwar, era: d.era, year: s.year, age: s.age };
+    });
+
+    const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const yZero = sy(0);
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full block select-none">
+        <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" stroke="var(--border)" stroke-dasharray="4 3" />
+        <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${maxWar.toFixed(0)}</text>
+        <text x="${padL - 8}" y="${yZero.toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">0</text>
+        <path d="${path}" fill="none" stroke="var(--chart-1)" stroke-width="2.5" />
+        ${pts.map(pt => `
+          <g>
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.5" fill="var(--chart-1)" stroke="var(--card)" stroke-width="1.5" />
+            <text x="${pt.x.toFixed(1)}" y="${(pt.y - 9).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--foreground)">${pt.war.toFixed(1)}</text>
+            <text x="${pt.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${pt.age}세</text>
+          </g>
+        `).join('')}
+      </svg>
+    `;
+  }
+
+  // =========================================================================
+  // 9. UI RENDERING
+  // =========================================================================
+  function gradeBadgeClass(g) {
+    if (g === 'S' || g === 'A') return 'bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/40';
+    if (g === 'B') return 'bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/40';
+    if (g === 'C') return 'bg-[var(--warning)]/15 text-[var(--warning)] border-[var(--warning)]/40';
+    return 'bg-[var(--error)]/15 text-[var(--error)] border-[var(--error)]/40';
+  }
+
+  function masteryLabel(m) {
+    if (m >= 90) return { text: '시그니처', cls: 'text-[var(--success)]' };
+    if (m >= 70) return { text: '주무기', cls: 'text-[var(--primary)]' };
+    if (m >= 40) return { text: '실전형', cls: 'text-[var(--foreground)]' };
+    return { text: '미완성', cls: 'text-[var(--warning)]' };
+  }
+
+  function renderSetupScreen() {
+    const saved = loadGame();
+    return `
+      <div class="max-w-3xl mx-auto space-y-5 py-2">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">PITCH ARCHIVE</h1>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">고교 2구종에서 KBO 명예의 전당까지 — 투수 커리어 & 세이버메트릭스 기록 시뮬레이터</p>
+            </div>
+            ${saved ? `<button id="btn-continue" class="touch-btn px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">저장 커리어 이어하기 (${saved.pitcher.name})</button>` : ''}
+          </div>
+        </div>
+
+        <form id="setup-form" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block space-y-1.5">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)]">투수 이름</span>
+              <input name="name" type="text" value="강태풍" maxlength="10" required class="w-full touch-btn px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+            </label>
+            <div class="space-y-1.5">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)] block">투구 손</span>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="touch-btn flex items-center justify-center gap-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer text-xs font-medium">
+                  <input type="radio" name="throws" value="R" checked /> 우완 투수
+                </label>
+                <label class="touch-btn flex items-center justify-center gap-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer text-xs font-medium">
+                  <input type="radio" name="throws" value="L" /> 좌완 투수
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="text-xs font-semibold text-[var(--muted-foreground)] block">출신 고등학교 (실제 한국 고교 · 육성 특성 적용)</span>
+            <select name="schoolId" class="w-full touch-btn px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
+              ${HIGH_SCHOOLS.map(s => `<option value="${s.id}">${s.name} (${s.region}) — ${s.trait}: ${s.desc}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="text-xs font-semibold text-[var(--muted-foreground)] block">투구 폼 (구종 궁합 및 무브먼트에 영구 영향)</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${ARM_SLOTS.map((s, i) => `
+                <label class="flex items-start gap-2.5 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+                  <input type="radio" name="armSlot" value="${s.id}" ${i === 1 ? 'checked' : ''} class="mt-0.5" />
+                  <div class="text-xs">
+                    <div class="font-semibold">${s.name}</div>
+                    <div class="text-[var(--muted-foreground)] mt-0.5">${s.desc}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)] block">유망주 타입</span>
+              <select name="archetype" class="w-full touch-btn px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
+                ${ARCHETYPES.map(a => `<option value="${a.id}">${a.name} — ${a.desc}</option>`).join('')}
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)] block">초기 변화구 (포심 + 1구종 시작)</span>
+              <select name="secondPitch" class="w-full touch-btn px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
+                <option value="SL">슬라이더 (글러브사이드 꺾임 · 헛스윙형)</option>
+                <option value="CU">커브 12-6 (큰 수직 낙차 · 상하 터널링)</option>
+                <option value="CH">체인지업 (완급 조절 · 암사이드 변화)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)]">
+            <p class="text-xs text-[var(--muted-foreground)]">KBO 10개 구단 · 은퇴 레전드 드래프트 동기 & 타자 상대 전적 영구 기록</p>
+            <button type="submit" class="touch-btn w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">고교 1학년 입학 시작</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  function renderHeader() {
+    const p = state.pitcher;
+    const syn = evaluateArsenalSynergy(p.pitches, p);
+    const activeCount = p.pitches.filter(x => !x.sealed).length;
+    const stageText = p.stage === 'HS'
+      ? `${p.schoolName} ${p.hsGrade}학년 · ${p.year}년 ${p.month}월${HS_TOURNAMENTS[p.month] ? ` (${HS_TOURNAMENTS[p.month].split(' ')[0]})` : ''}`
+      : (p.stage === 'RETIRED'
+        ? `은퇴 (${p.age}세) · 명예의 전당 아카이브`
+        : `${p.teamName} (${p.tier} ${p.role}) · ${p.year}시즌 (${p.age}세)`);
+
+    return `
+      <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">${p.name}</h1>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">${p.throws === 'R' ? '우완' : '좌완'} ${ARM_SLOTS.find(s => s.id === p.armSlot)?.name}</span>
+              <span class="text-xs px-2 py-0.5 rounded border font-bold ${gradeBadgeClass(syn.grade)}">시너지 ${syn.grade} (${syn.score})</span>
+              ${p.injuredWeeks > 0 ? `<span class="text-xs px-2 py-0.5 rounded bg-[var(--error)]/15 text-[var(--error)] font-semibold">부상: ${p.injuryName} (${p.injuredWeeks}주)</span>` : ''}
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">${stageText} · 실전 구종 ${activeCount}개${p.salary > 0 ? ` · 연봉 ${(p.salary / 10000).toFixed(2)}억` : ''}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-theme" class="touch-btn px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">테마 전환</button>
+            <button id="btn-export" class="touch-btn px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">저장 백업</button>
+            <button id="btn-new-career" class="touch-btn px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--muted-foreground)]">새 커리어</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">포심 평균 구속</div>
+            <div class="text-base font-bold mt-0.5">${p.veloBase.toFixed(1)} <span class="text-xs font-normal text-[var(--muted-foreground)]">km/h</span></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">제구 / 구위 / 체력</div>
+            <div class="text-base font-bold mt-0.5">${p.command} / ${p.stuff} / ${p.stamina}</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>단기 피로도</span><span>${p.fatigue}%</span></div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] mt-2 overflow-hidden">
+              <div class="h-full rounded-full ${p.fatigue > 75 ? 'bg-[var(--error)]' : (p.fatigue > 50 ? 'bg-[var(--warning)]' : 'bg-[var(--success)]')}" style="width:${p.fatigue}%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>팔 누적 부하</span><span>${p.armStress}%</span></div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] mt-2 overflow-hidden">
+              <div class="h-full rounded-full ${p.armStress > 70 ? 'bg-[var(--error)]' : (p.armStress > 45 ? 'bg-[var(--warning)]' : 'bg-[var(--primary)]')}" style="width:${p.armStress}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-[var(--border)]">
+          ${[
+            ['career', '커리어 · 육성'],
+            ['lab', '구종 랩 · 시너지'],
+            ['arsenal', '구종별 스탯 (Savant)'],
+            ['stats', '통산 · 세이버 기록'],
+            ['archive', '레전드 라이벌 · 전당']
+          ].map(([id, label]) => `
+            <button data-tab="${id}" class="touch-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${ui.tab === id ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)]'}">
+              ${label}
+            </button>
+          `).join('')}
+        </nav>
+      </header>
+    `;
+  }
+
+  function renderCrisisBanner() {
+    const cr = ui.activeCrisis;
+    if (!cr) return '';
+
+    if (cr.type === 'overuse') {
+      const { ctx } = cr;
+      return `
+        <section class="bg-[var(--card)] border-2 border-[var(--warning)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-[var(--warning)]">고교 전국대회 9회 완투 기로 (투구수 ${ctx.gamePitches}구)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">현재 ${ctx.gameR}실점 · 팔 부하 ${state.pitcher.armStress}%</span>
+          </div>
+          <p class="text-xs leading-relaxed">감독이 마운드에 올라와 상태를 묻습니다. 9회까지 직접 던져 완투승을 거두면 스카우트 평가가 크게 오르지만, 팔꿈치 부하가 급증합니다.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-overuse-push" class="touch-btn px-4 py-2 rounded-lg bg-[var(--warning)] text-[var(--primary-foreground)] text-xs font-bold">9회 완투 강행 (스카우트↑ · 팔 부하 +14)</button>
+            <button id="btn-overuse-rest" class="touch-btn px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold">교체 요청 (팔 보호)</button>
+          </div>
+        </section>
+      `;
+    }
+
+    const { ctx, batter, log } = cr;
+    const baseText = [ctx.bases & 1 ? '1루' : '', ctx.bases & 2 ? '2루' : '', ctx.bases & 4 ? '3루' : ''].filter(Boolean).join('·') || '주자 없음';
+    const active = state.pitcher.pitches.filter(x => !x.sealed);
+    return `
+      <section class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-[var(--primary)]">위기 상황 직접 볼배합</span>
+            <h2 class="text-base font-bold mt-0.5">${ctx.inning}회 · ${ctx.outs}아웃 · 주자 ${baseText} · 볼카운트 ${ctx.balls}B-${ctx.strikes}S</h2>
+          </div>
+          <div class="text-xs text-right">
+            <div class="font-bold">타자: ${batter.name} (${batter.bats === 'L' ? '좌타' : '우타'}${batter.isLegend ? ' · 레전드' : ''})</div>
+            <div class="text-[var(--muted-foreground)]">컨택 ${batter.contact} · 파워 ${batter.power} · 선구 ${batter.eye}</div>
+          </div>
+        </div>
+
+        ${log.length > 0 ? `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs font-mono">${log.map(l => `<div>${l}</div>`).join('')}</div>` : ''}
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">던질 구종과 코스를 선택하세요:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${active.map(pt => {
+              const info = ctx.synergy.perPitch[pt.code];
+              return `
+                <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold">${PITCH_CATALOG[pt.code].name}</span>
+                    <span class="tabular-nums text-[var(--muted-foreground)]">${info.velo}km · S+ ${info.stuffPlus}</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button data-crisis-pitch="${pt.code}" data-crisis-zone="zone" class="touch-btn px-1.5 py-1.5 rounded bg-[var(--secondary)] text-xs font-medium">존 승부</button>
+                    <button data-crisis-pitch="${pt.code}" data-crisis-zone="edge" class="touch-btn px-1.5 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">보더라인</button>
+                    <button data-crisis-pitch="${pt.code}" data-crisis-zone="chase" class="touch-btn px-1.5 py-1.5 rounded border border-[var(--border)] text-xs font-medium">유인구</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderCareerTab() {
+    const p = state.pitcher;
+    const st = state.currentSeason;
+    const der = computeDerivedStats(st);
+
+    let mainActionHtml = '';
+
+    if (p.phase === 'HS_MONTH') {
+      const tourney = HS_TOURNAMENTS[p.month];
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">고교 월간 육성 (잔여 훈련: ${p.actionsLeft}회)</h2>
+            ${tourney ? `<span class="text-xs px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">이달 대회: ${tourney}</span>` : `<span class="text-xs text-[var(--muted-foreground)]">훈련 집중 기간</span>`}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button data-train="velo" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">웨이트 · 구속</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">구속↑ · 피로 +16</div>
+            </button>
+            <button data-train="command" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">불펜 제구</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">제구↑ · 피로 +10</div>
+            </button>
+            <button data-train="mastery" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">구종 숙련도</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">최저 숙련 구종 연마</div>
+            </button>
+            <button data-train="learn" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">신규 구종 장착</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${p.learningPitch ? `${PITCH_CATALOG[p.learningPitch.code].name} (${p.learningPitch.progress}%)` : '구종 랩에서 선택'}</div>
+            </button>
+            <button data-train="stamina" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">체력 · 스태미나</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">체력↑ · 부하 -2</div>
+            </button>
+            <button data-train="rest" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45">
+              <div class="font-bold">회복 · 재활</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">피로 -32 · 팔 부하 -14</div>
+            </button>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+              <input id="chk-crisis" type="checkbox" ${p.crisisEnabled ? 'checked' : ''} /> 위기 상황 직접 볼배합 개입
+            </label>
+            <button id="btn-hs-next" class="touch-btn px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">
+              ${tourney ? `${tourney.split(' ')[0]} 등판 및 다음 달 →` : (p.hsGrade === 3 && p.month === 9 ? 'KBO 신인 드래프트 참가 →' : '다음 달로 진행 →')}
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (p.phase === 'DRAFT') {
+      const d = p.draftInfo;
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-5 space-y-4">
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-[var(--primary)]">KBO 신인 드래프트 결과</div>
+            <h2 class="text-xl font-bold">[${d.teamName}] ${d.round}라운드 전체 ${d.overallPick}순위 지명!</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">계약금 ${(d.bonusMoney / 10000).toFixed(1)}억 원 · 스카우트 종합 평가 ${d.draftScore}점 · 시작 위치: ${p.tier} ${p.role}</p>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">같은 해 드래프트 동기 은퇴 레전드</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              ${state.draftPeers.slice(0, 6).map(pr => `
+                <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                  <div class="font-bold">${pr.name} <span class="font-normal text-[var(--muted-foreground)]">(${pr.school} · ${pr.pos})</span></div>
+                  <div class="text-[var(--muted-foreground)] mt-0.5">${pr.team} · ${pr.round}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button id="btn-enter-camp" class="touch-btn px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">프로 첫 스프링캠프 합류 →</button>
+        </div>
+      `;
+    } else if (p.phase === 'PRO_CAMP') {
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">${p.year} 스프링캠프 집중 훈련 (잔여: ${p.actionsLeft}회)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">새 구종 장착·리모델링 최적기</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button data-train="velo" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">구속 증강</div><div class="text-[var(--muted-foreground)]">최고 구속 도전</div></button>
+            <button data-train="command" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">제구력 강화</div><div class="text-[var(--muted-foreground)]">보더라인 정밀도↑</div></button>
+            <button data-train="mastery" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">구종 완성도</div><div class="text-[var(--muted-foreground)]">숙련도 대폭 상승</div></button>
+            <button data-train="learn" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">신규 구종 장착</div><div class="text-[var(--muted-foreground)]">${p.learningPitch ? `${PITCH_CATALOG[p.learningPitch.code].name} (${p.learningPitch.progress}%)` : '구종 랩에서 선택'}</div></button>
+            <button data-train="stamina" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">체력 보강</div><div class="text-[var(--muted-foreground)]">이닝 소화력↑</div></button>
+            <button data-train="rest" ${p.actionsLeft <= 0 ? 'disabled' : ''} class="touch-btn p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-left text-xs disabled:opacity-45"><div class="font-bold">컨디션 조절</div><div class="text-[var(--muted-foreground)]">팔 부하·피로 회복</div></button>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] flex justify-end">
+            <button id="btn-start-season" class="touch-btn px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${p.year} KBO 정규시즌 개막 →</button>
+          </div>
+        </div>
+      `;
+    } else if (p.phase === 'PRO_SEASON') {
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">${p.year} KBO 정규시즌 진행 (잔여 등판: ${state.proScheduleLeft}경기)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">홈구장: ${KBO_TEAMS.find(t => t.id === p.teamId)?.stadium} (PF ${st.pf.toFixed(2)})</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)] font-medium block">볼배합 성향</span>
+              <select id="sel-strategy" class="w-full touch-btn px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                <option value="balanced" ${p.strategy === 'balanced' ? 'selected' : ''}>균형형 (상황별 최적)</option>
+                <option value="attack" ${p.strategy === 'attack' ? 'selected' : ''}>공격적 피칭 (초구 스트라이크↑)</option>
+                <option value="strikeout" ${p.strategy === 'strikeout' ? 'selected' : ''}>탈삼진 특화 (2S 유인구↑)</option>
+                <option value="groundball" ${p.strategy === 'groundball' ? 'selected' : ''}>땅볼 유도 (싱커·체인지업↑)</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)] font-medium block">목표 투구수 한계 (${p.pitchLimit}구)</span>
+              <input id="rng-limit" type="range" min="80" max="125" step="5" value="${p.pitchLimit}" class="w-full mt-2" />
+            </label>
+            <label class="flex items-center gap-2 pt-4 cursor-pointer">
+              <input id="chk-crisis" type="checkbox" ${p.crisisEnabled ? 'checked' : ''} />
+              <span>1경기 진행 시 위기 직접 개입</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
+            <button data-sim-pro="1" class="touch-btn flex-1 px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">다음 1등판 진행</button>
+            <button data-sim-pro="5" class="touch-btn flex-1 px-4 py-2.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">1개월 진행 (5등판)</button>
+            <button data-sim-pro="99" class="touch-btn flex-1 px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold">잔여 시즌 완주</button>
+          </div>
+        </div>
+      `;
+    } else if (p.phase === 'PRO_OFFSEASON') {
+      const canFA = p.proYears >= 7;
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">${p.year}시즌 종료 — 비시즌 정비</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">내년 나이 ${p.age + 1}세 · 새 연봉 ${(p.salary / 10000).toFixed(2)}억 원</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="font-semibold">보직 선택</div>
+              <div class="flex gap-2">
+                <button data-role="선발" class="touch-btn flex-1 px-3 py-1.5 rounded-lg border ${p.role === '선발' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)]'}">선발 (28등판)</button>
+                <button data-role="불펜" class="touch-btn flex-1 px-3 py-1.5 rounded-lg border ${p.role === '불펜' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)]'}">불펜/마무리 (52등판)</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="font-semibold">FA 이적 ${canFA ? '(자격 획득!)' : `(${Math.max(0, 7 - p.proYears)}시즌 후 가능)`}</div>
+              ${canFA ? `
+                <select id="sel-fa-team" class="w-full touch-btn px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                  ${KBO_TEAMS.map(t => `<option value="${t.id}" ${t.id === p.teamId ? 'selected' : ''}>${t.name} (${t.stadium} · PF ${t.pf.toFixed(2)})</option>`).join('')}
+                </select>
+              ` : `<p class="text-[var(--muted-foreground)]">현재 소속: ${p.teamName} (원클럽맨 시 영구결번 유리)</p>`}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+            ${p.age >= 25 ? `<button id="btn-retire" class="touch-btn px-4 py-2 rounded-lg border border-[var(--error)]/40 text-[var(--error)] text-xs font-semibold">현역 은퇴 및 명예의 전당 심사</button>` : '<span></span>'}
+            <button id="btn-next-camp" class="touch-btn px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${p.year + 1} 스프링캠프 시작 →</button>
+          </div>
+        </div>
+      `;
+    } else if (p.phase === 'RETIRED') {
+      mainActionHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3 text-center">
+          <h2 class="text-lg font-bold">현역 은퇴 완료</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">[레전드 라이벌 · 전당] 탭에서 최종 명예의 전당 헌액 리포트와 영구 아카이브를 확인하세요.</p>
+          <button data-tab="archive" class="touch-btn px-5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">명예의 전당 아카이브 보기</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="space-y-4">
+        ${renderCrisisBanner()}
+        ${mainActionHtml}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <h3 class="text-sm font-bold">현재 시즌 요약 (${st.year} · ${st.teamName})</h3>
+            <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">ERA</div><div class="text-base font-bold">${der.era.toFixed(2)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">FIP</div><div class="text-base font-bold">${der.fip.toFixed(2)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">fWAR</div><div class="text-base font-bold text-[var(--primary)]">${der.fwar.toFixed(2)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">WHIP</div><div class="text-sm font-bold">${der.whip.toFixed(2)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">이닝</div><div class="text-sm font-bold">${der.ipText}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">승-패-세</div><div class="text-sm font-bold">${st.w}-${st.l}-${st.sv}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">K/9</div><div class="text-sm font-bold">${der.k9.toFixed(1)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">BB/9</div><div class="text-sm font-bold">${der.bb9.toFixed(1)}</div></div>
+              <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">GB%</div><div class="text-sm font-bold">${der.gbPct.toFixed(0)}%</div></div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold">최근 등판 로그</h3>
+            <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs tabular-nums">
+              ${state.gameLogs.length === 0 ? `<div class="text-[var(--muted-foreground)] py-4 text-center">아직 등판 기록이 없습니다.</div>` : state.gameLogs.slice(0, 10).map(g => `
+                <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                  <div class="flex justify-between font-semibold">
+                    <span>${g.date} vs ${g.opp}</span>
+                    <span class="${g.decision === '승' ? 'text-[var(--success)]' : (g.decision === '패' ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]')}">${g.decision} · GSc ${g.gsc}</span>
+                  </div>
+                  <div class="text-[var(--muted-foreground)] mt-0.5">${g.ip}이닝 ${g.h}피안타 ${g.er}자책 ${g.bb}볼넷 ${g.so}삼진 (${g.pitches}구)</div>
+                  ${g.highlights.length > 0 ? `<div class="text-[var(--primary)] mt-0.5">${g.highlights.join(' / ')}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold">커리어 피드</h3>
+            <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs">
+              ${state.news.slice(0, 15).map(n => `
+                <div class="flex items-start gap-2 py-1 border-b border-[var(--border)]/60 last:border-0">
+                  <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold shrink-0">${n.tag}</span>
+                  <span class="leading-relaxed">${n.text}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLabTab() {
+    const p = state.pitcher;
+    const syn = evaluateArsenalSynergy(p.pitches, p);
+    const active = p.pitches.filter(x => !x.sealed);
+    const sealed = p.pitches.filter(x => x.sealed);
+    const slot = ARM_SLOTS.find(s => s.id === p.armSlot);
+
+    // Preview synergy if user clicked a candidate pitch
+    let previewBox = '';
+    if (ui.previewPitchCode && !active.some(x => x.code === ui.previewPitchCode)) {
+      const hypoPitches = [...p.pitches, { code: ui.previewPitchCode, mastery: 60, usage: 16, sealed: false }];
+      const hypoSyn = evaluateArsenalSynergy(hypoPitches, p);
+      const diff = hypoSyn.score - syn.score;
+      const cat = PITCH_CATALOG[ui.previewPitchCode];
+      previewBox = `
+        <div class="p-3 rounded-lg border-2 border-[var(--primary)] bg-[var(--background)] space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">시너지 시뮬레이션: [${cat.name}] 추가 시 (숙련도 60 가정)</span>
+            <span class="font-bold ${diff > 0 ? 'text-[var(--success)]' : (diff < 0 ? 'text-[var(--error)]' : 'text-[var(--warning)]')}">
+              ${syn.grade}(${syn.score}) → ${hypoSyn.grade}(${hypoSyn.score}) [${diff >= 0 ? '+' : ''}${diff}]
+            </span>
+          </div>
+          <p class="text-[var(--muted-foreground)]">${cat.desc}</p>
+          ${hypoSyn.warnings.length > syn.warnings.length ? `<div class="text-[var(--error)] font-semibold">⚠ 경고: ${hypoSyn.warnings[hypoSyn.warnings.length - 1]}</div>` : ''}
+          ${hypoSyn.highlights.length > syn.highlights.length ? `<div class="text-[var(--success)] font-semibold">✨ 시너지 발생: ${hypoSyn.highlights[hypoSyn.highlights.length - 1]}</div>` : ''}
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button data-start-learn="${cat.code}" class="touch-btn px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">이 구종 습득 시작</button>
+            <button id="btn-clear-preview" class="touch-btn px-3 py-1.5 rounded-lg border border-[var(--border)]">미리보기 닫기</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">무브먼트 맵 (Movement Plot)</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">점이 사방으로 퍼질수록 고시너지</span>
+            </div>
+            ${renderMovementPlotSVG(p.pitches, p, ui.previewPitchCode)}
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">구종 시너지 분석 리포트</h2>
+              <span class="text-xs px-2.5 py-1 rounded border font-bold ${gradeBadgeClass(syn.grade)}">${syn.grade}등급 (${syn.score}/100)</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">유효 구종 클러스터</div>
+                <div class="text-base font-bold mt-0.5">${syn.effClusters}개 <span class="text-xs font-normal text-[var(--muted-foreground)]">/ 보유 ${active.length}개</span></div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">타순 3바퀴 방어율</div>
+                <div class="text-base font-bold mt-0.5">${Math.round(syn.ttoResist * 100)}%</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              ${[
+                ['상하 터널링 (High-Low)', syn.vertical, 'bg-[var(--chart-1)]'],
+                ['완급 조절 (Speed Gap)', syn.speed, 'bg-[var(--chart-6)]'],
+                ['좌우 분산 (플래툰 커버)', syn.horizontal, 'bg-[var(--chart-3)]'],
+                ['구종 중첩 페널티 (낮을수록 좋음)', Math.min(100, syn.overlap), 'bg-[var(--error)]']
+              ].map(([label, val, barCls]) => `
+                <div class="space-y-1">
+                  <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${label}</span><span class="font-semibold tabular-nums">${val}</span></div>
+                  <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full ${barCls}" style="width:${clamp(val, 0, 100)}%"></div></div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1 text-xs pt-1">
+              ${syn.highlights.map(h => `<div class="text-[var(--success)]">✓ ${h}</div>`).join('')}
+              ${syn.warnings.map(w => `<div class="text-[var(--error)]">⚠ ${w}</div>`).join('')}
+              ${syn.highlights.length === 0 && syn.warnings.length === 0 ? `<div class="text-[var(--muted-foreground)]">새 구종을 추가해 아스널 시너지를 설계해 보세요.</div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">보유 실전 구종 관리 (${active.length} / 최대 ${p.age >= 30 && p.command >= 65 ? 6 : 5}슬롯)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">5구종 이상 시 비시즌 숙련도 유지비 발생</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${active.map(pt => {
+              const info = syn.perPitch[pt.code];
+              const mInfo = masteryLabel(pt.mastery);
+              const netMod = info.synergyBonus - info.overlapPenalty;
+              return `
+                <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <span class="font-bold text-sm">${PITCH_CATALOG[pt.code].name}</span>
+                      <span class="ml-1.5 font-semibold ${mInfo.cls}">[${mInfo.text}]</span>
+                    </div>
+                    <span class="font-bold tabular-nums px-1.5 py-0.5 rounded bg-[var(--secondary)]">Stuff+ ${info.stuffPlus}</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1 tabular-nums text-[var(--muted-foreground)]">
+                    <div>구속 <strong class="text-[var(--foreground)]">${info.velo}</strong></div>
+                    <div>IVB <strong class="text-[var(--foreground)]">${info.ivb >= 0 ? '+' : ''}${info.ivb}</strong></div>
+                    <div>HB <strong class="text-[var(--foreground)]">${info.hb >= 0 ? '+' : ''}${info.hb}</strong></div>
+                  </div>
+                  <div class="flex items-center justify-between tabular-nums">
+                    <span>숙련도 <strong>${pt.mastery}/100</strong></span>
+                    <span class="${netMod >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'} font-semibold">시너지 보정 ${netMod >= 0 ? '+' : ''}${netMod.toFixed(1)}</span>
+                  </div>
+                  <label class="block space-y-1">
+                    <div class="flex justify-between text-[var(--muted-foreground)]"><span>목표 구사율</span><span class="tabular-nums font-semibold text-[var(--foreground)]">${pt.usage}%</span></div>
+                    <input type="range" min="5" max="75" value="${pt.usage}" data-usage-pitch="${pt.code}" class="w-full" />
+                  </label>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[var(--muted-foreground)]">${info.tags.join(' · ') || '단독 구종'}</span>
+                    ${active.length > 2 ? `<button data-seal="${pt.code}" class="text-[var(--error)] underline font-medium">봉인</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${sealed.length > 0 ? `
+            <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">봉인된 구종:</span>
+              ${sealed.map(pt => `<button data-seal="${pt.code}" class="px-2.5 py-1 rounded bg-[var(--secondary)] font-medium">${PITCH_CATALOG[pt.code].name} (숙련 ${pt.mastery}) 재투입</button>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">신규 구종 탐색 & 시너지 미리보기</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">구종을 탭하면 무브먼트 맵에 미리보기 · ★ = ${slot.name} 추천</span>
+          </div>
+          ${previewBox}
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
+            ${Object.values(PITCH_CATALOG).filter(c => !active.some(x => x.code === c.code)).map(c => {
+              const rec = slot.goodPitches.includes(c.code);
+              const isLearning = p.learningPitch?.code === c.code;
+              const isPreview = ui.previewPitchCode === c.code;
+              return `
+                <button data-preview-pitch="${c.code}" class="touch-btn p-2.5 rounded-lg text-left border transition-colors ${isPreview ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--background)]'}">
+                  <div class="flex items-center justify-between font-bold">
+                    <span>${c.name} ${rec ? '★' : ''}</span>
+                    <span class="text-[var(--muted-foreground)] font-normal">${c.family === 'fastball' ? '직구' : (c.family === 'breaking' ? '브레이킹' : '오프스피드')}</span>
+                  </div>
+                  <div class="text-[var(--muted-foreground)] mt-0.5 tabular-nums">예상 ${(p.veloBase + c.veloDiff).toFixed(0)}km · IVB ${c.ivb >= 0 ? '+' : ''}${c.ivb}${isLearning ? ` · 습득중 ${p.learningPitch.progress}%` : ''}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderArsenalTab() {
+    const allSeasons = [...state.seasons, state.currentSeason];
+    const proSeasons = allSeasons.filter(s => s.stage === 'PRO');
+    const hsSeasons = allSeasons.filter(s => s.stage === 'HS');
+
+    let targetSeason = state.currentSeason;
+    if (ui.arsenalFilter === 'career') targetSeason = mergeSeasonStats(proSeasons.length > 0 ? proSeasons : allSeasons, 'PRO');
+    else if (ui.arsenalFilter === 'hs') targetSeason = mergeSeasonStats(hsSeasons, 'HS');
+    else if (ui.arsenalFilter.startsWith('year:')) {
+      const y = Number(ui.arsenalFilter.split(':')[1]);
+      targetSeason = allSeasons.find(s => s.year === y) || state.currentSeason;
+    }
+
+    const syn = evaluateArsenalSynergy(state.pitcher.pitches, state.pitcher);
+    const totalP = Math.max(1, targetSeason.pitches);
+    const rows = Object.values(targetSeason.pitchStats).sort((a, b) => b.pitches - a.pitches);
+
+    return `
+      <div class="space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">구종별 상세 아스널 스탯 (Baseball Savant 스타일)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">평균 구속 · 무브먼트 · 피안타율 · 헛스윙률 · 컨택률 · 구종가치(RE24 Run Value)</p>
+            </div>
+            <select id="sel-arsenal-filter" class="touch-btn px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium">
+              <option value="current" ${ui.arsenalFilter === 'current' ? 'selected' : ''}>현재 시즌 (${state.currentSeason.year} ${state.currentSeason.teamName})</option>
+              <option value="career" ${ui.arsenalFilter === 'career' ? 'selected' : ''}>프로 통산 합계</option>
+              <option value="hs" ${ui.arsenalFilter === 'hs' ? 'selected' : ''}>고교 통산 합계</option>
+              ${allSeasons.map(s => `<option value="year:${s.year}" ${ui.arsenalFilter === `year:${s.year}` ? 'selected' : ''}>${s.year}년 (${s.teamName})</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+            <table class="w-full text-xs text-right tabular-nums whitespace-nowrap border-collapse">
+              <thead class="bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                <tr>
+                  <th class="sticky-col text-left px-3 py-2.5 font-semibold">구종</th>
+                  <th class="px-2.5 py-2.5">투구수</th>
+                  <th class="px-2.5 py-2.5">구사율</th>
+                  <th class="px-2.5 py-2.5">평균구속</th>
+                  <th class="px-2.5 py-2.5">최고구속</th>
+                  <th class="px-2.5 py-2.5">상하(IVB)</th>
+                  <th class="px-2.5 py-2.5">좌우(HB)</th>
+                  <th class="px-2.5 py-2.5">피안타율</th>
+                  <th class="px-2.5 py-2.5">피장타율</th>
+                  <th class="px-2.5 py-2.5">헛스윙률</th>
+                  <th class="px-2.5 py-2.5">컨택률</th>
+                  <th class="px-2.5 py-2.5">CSW%</th>
+                  <th class="px-2.5 py-2.5">구종가치(RV)</th>
+                  <th class="px-2.5 py-2.5">RV/100</th>
+                  <th class="px-2.5 py-2.5">Stuff+</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${rows.length === 0 ? `<tr><td colspan="15" class="text-center py-6 text-[var(--muted-foreground)]">투구 데이터가 아직 없습니다. 경기에 등판해 보세요.</td></tr>` : rows.map(ps => {
+                  const avgV = ps.veloSum / ps.pitches;
+                  const avgIvb = ps.ivbSum / ps.pitches;
+                  const avgHb = ps.hbSum / ps.pitches;
+                  const usage = (ps.pitches / totalP) * 100;
+                  const baa = ps.ab > 0 ? ps.hits / ps.ab : 0;
+                  const tb = (ps.hits - ps.doubles - ps.triples - ps.hr) + ps.doubles * 2 + ps.triples * 3 + ps.hr * 4;
+                  const slg = ps.ab > 0 ? tb / ps.ab : 0;
+                  const whiff = ps.swings > 0 ? (ps.whiffs / ps.swings) * 100 : 0;
+                  const contact = ps.swings > 0 ? 100 - whiff : 0;
+                  const csw = ((ps.calledStrikes + ps.whiffs) / ps.pitches) * 100;
+                  const rv100 = (ps.rv / ps.pitches) * 100;
+                  const stPlus = syn.perPitch[ps.code]?.stuffPlus ?? '-';
+                  const isSealed = state.pitcher.pitches.find(x => x.code === ps.code)?.sealed;
+                  return `
+                    <tr class="hover:bg-[var(--secondary)]/30">
+                      <td class="sticky-col text-left px-3 py-2.5 font-semibold">
+                        ${PITCH_CATALOG[ps.code]?.name || ps.code}
+                        ${isSealed ? '<span class="text-[var(--muted-foreground)] font-normal"> (봉인)</span>' : ''}
+                      </td>
+                      <td class="px-2.5 py-2.5">${ps.pitches}</td>
+                      <td class="px-2.5 py-2.5">${usage.toFixed(1)}%</td>
+                      <td class="px-2.5 py-2.5 font-semibold">${avgV.toFixed(1)}</td>
+                      <td class="px-2.5 py-2.5 text-[var(--muted-foreground)]">${ps.maxVelo.toFixed(1)}</td>
+                      <td class="px-2.5 py-2.5">${avgIvb >= 0 ? '+' : ''}${avgIvb.toFixed(1)}</td>
+                      <td class="px-2.5 py-2.5">${avgHb >= 0 ? '+' : ''}${avgHb.toFixed(1)}</td>
+                      <td class="px-2.5 py-2.5 font-semibold">${ps.ab > 0 ? baa.toFixed(3).replace(/^0/, '') : '-'}</td>
+                      <td class="px-2.5 py-2.5">${ps.ab > 0 ? slg.toFixed(3).replace(/^0/, '') : '-'}</td>
+                      <td class="px-2.5 py-2.5 font-semibold ${whiff >= 28 ? 'text-[var(--success)]' : ''}">${whiff.toFixed(1)}%</td>
+                      <td class="px-2.5 py-2.5">${contact.toFixed(1)}%</td>
+                      <td class="px-2.5 py-2.5">${csw.toFixed(1)}%</td>
+                      <td class="px-2.5 py-2.5 font-bold ${ps.rv >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${ps.rv >= 0 ? '+' : ''}${ps.rv.toFixed(1)}</td>
+                      <td class="px-2.5 py-2.5 font-bold ${rv100 >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${rv100 >= 0 ? '+' : ''}${rv100.toFixed(2)}</td>
+                      <td class="px-2.5 py-2.5 font-semibold">${stPlus}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">타순 회차별 스플릿 (Times Through Order)</h3>
+            <span class="text-xs text-[var(--muted-foreground)]">구종 시너지가 높을수록 3바퀴째 피안타율 급증을 방어합니다</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
+            ${['1바퀴째 (초반)', '2바퀴째 (중반)', '3바퀴째 이상 (승부처)'].map((label, idx) => {
+              const t = targetSeason.tto[idx];
+              const avg = t.ab > 0 ? (t.h / t.ab).toFixed(3).replace(/^0/, '') : '.---';
+              const obp = (t.ab + t.bb) > 0 ? ((t.h + t.bb) / (t.ab + t.bb)).toFixed(3).replace(/^0/, '') : '.---';
+              const slg = t.ab > 0 ? (t.tb / t.ab).toFixed(3).replace(/^0/, '') : '.---';
+              const ops = (t.ab > 0 && (t.ab + t.bb) > 0) ? ((t.h + t.bb) / (t.ab + t.bb) + t.tb / t.ab).toFixed(3) : '-.---';
+              return `
+                <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1">
+                  <div class="font-bold">${label}</div>
+                  <div class="text-base font-bold">피안타율 ${avg} <span class="text-xs font-normal text-[var(--muted-foreground)]">· 피OPS ${ops}</span></div>
+                  <div class="text-[var(--muted-foreground)]">${t.ab}타수 ${t.h}안타 ${t.hr}홈런 ${t.bb}볼넷 ${t.so}삼진 (OBP ${obp} / SLG ${slg})</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStatsTab() {
+    const allSeasons = [...state.seasons, ...(state.currentSeason && state.pitcher.stage !== 'RETIRED' ? [state.currentSeason] : [])];
+    const hsSeasons = allSeasons.filter(s => s.stage === 'HS');
+    const proSeasons = allSeasons.filter(s => s.stage === 'PRO');
+    const proAgg = mergeSeasonStats(proSeasons, 'PRO');
+    const hsAgg = mergeSeasonStats(hsSeasons, 'HS');
+
+    const renderTable = (list, totalRow, title) => `
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">${title}</h3>
+          <div class="flex gap-1">
+            <button data-statview="classic" class="touch-btn px-3 py-1 rounded-lg text-xs font-semibold ${ui.statView === 'classic' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">1차 스탯</button>
+            <button data-statview="saber" class="touch-btn px-3 py-1 rounded-lg text-xs font-semibold ${ui.statView === 'saber' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">세이버메트릭스</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+          <table class="w-full text-xs text-right tabular-nums whitespace-nowrap border-collapse">
+            <thead class="bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              ${ui.statView === 'classic' ? `
+                <tr>
+                  <th class="sticky-col text-left px-3 py-2.5">연도</th>
+                  <th class="text-left px-2.5 py-2.5">소속</th>
+                  <th class="px-2 py-2.5">나이</th>
+                  <th class="px-2 py-2.5">G</th>
+                  <th class="px-2 py-2.5">GS</th>
+                  <th class="px-2 py-2.5">승</th>
+                  <th class="px-2 py-2.5">패</th>
+                  <th class="px-2 py-2.5">세</th>
+                  <th class="px-2.5 py-2.5">IP</th>
+                  <th class="px-2 py-2.5">H</th>
+                  <th class="px-2 py-2.5">HR</th>
+                  <th class="px-2 py-2.5">BB</th>
+                  <th class="px-2 py-2.5">SO</th>
+                  <th class="px-2 py-2.5">ER</th>
+                  <th class="px-2.5 py-2.5">ERA</th>
+                  <th class="px-2 py-2.5">완투/완봉</th>
+                </tr>
+              ` : `
+                <tr>
+                  <th class="sticky-col text-left px-3 py-2.5">연도</th>
+                  <th class="text-left px-2.5 py-2.5">소속</th>
+                  <th class="px-2.5 py-2.5">IP</th>
+                  <th class="px-2.5 py-2.5">ERA</th>
+                  <th class="px-2.5 py-2.5">FIP</th>
+                  <th class="px-2.5 py-2.5">xFIP</th>
+                  <th class="px-2.5 py-2.5">WHIP</th>
+                  <th class="px-2.5 py-2.5">fWAR</th>
+                  <th class="px-2.5 py-2.5">rWAR</th>
+                  <th class="px-2.5 py-2.5">K/9</th>
+                  <th class="px-2.5 py-2.5">BB/9</th>
+                  <th class="px-2.5 py-2.5">K-BB%</th>
+                  <th class="px-2.5 py-2.5">BABIP</th>
+                  <th class="px-2.5 py-2.5">GB%</th>
+                  <th class="px-2.5 py-2.5">PF</th>
+                </tr>
+              `}
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${list.length === 0 ? `<tr><td colspan="16" class="text-center py-5 text-[var(--muted-foreground)]">아직 기록이 없습니다.</td></tr>` : [...list, ...(list.length > 0 ? [totalRow] : [])].map((s, idx) => {
+                const isTotal = idx === list.length;
+                const d = computeDerivedStats(s);
+                const rowCls = isTotal ? 'bg-[var(--secondary)]/55 font-bold' : 'hover:bg-[var(--secondary)]/25';
+                if (ui.statView === 'classic') {
+                  return `
+                    <tr class="${rowCls}">
+                      <td class="sticky-col text-left px-3 py-2">${s.year}</td>
+                      <td class="text-left px-2.5 py-2">${isTotal ? `${list.length}시즌` : s.teamName}</td>
+                      <td class="px-2 py-2">${s.age}</td>
+                      <td class="px-2 py-2">${s.g}</td>
+                      <td class="px-2 py-2">${s.gs}</td>
+                      <td class="px-2 py-2">${s.w}</td>
+                      <td class="px-2 py-2">${s.l}</td>
+                      <td class="px-2 py-2">${s.sv}</td>
+                      <td class="px-2.5 py-2">${d.ipText}</td>
+                      <td class="px-2 py-2">${s.h}</td>
+                      <td class="px-2 py-2">${s.hr}</td>
+                      <td class="px-2 py-2">${s.bb}</td>
+                      <td class="px-2 py-2">${s.so}</td>
+                      <td class="px-2 py-2">${s.er}</td>
+                      <td class="px-2.5 py-2 font-bold">${d.era.toFixed(2)}</td>
+                      <td class="px-2 py-2">${s.cg}/${s.sho}</td>
+                    </tr>
+                  `;
+                }
+                return `
+                  <tr class="${rowCls}">
+                    <td class="sticky-col text-left px-3 py-2">${s.year}</td>
+                    <td class="text-left px-2.5 py-2">${isTotal ? `${list.length}시즌` : s.teamName}</td>
+                    <td class="px-2.5 py-2">${d.ipText}</td>
+                    <td class="px-2.5 py-2">${d.era.toFixed(2)}</td>
+                    <td class="px-2.5 py-2 font-bold">${d.fip.toFixed(2)}</td>
+                    <td class="px-2.5 py-2">${d.xfip.toFixed(2)}</td>
+                    <td class="px-2.5 py-2">${d.whip.toFixed(2)}</td>
+                    <td class="px-2.5 py-2 font-bold text-[var(--primary)]">${d.fwar.toFixed(2)}</td>
+                    <td class="px-2.5 py-2">${d.rwar.toFixed(2)}</td>
+                    <td class="px-2.5 py-2">${d.k9.toFixed(1)}</td>
+                    <td class="px-2.5 py-2">${d.bb9.toFixed(1)}</td>
+                    <td class="px-2.5 py-2">${d.kbb.toFixed(1)}%</td>
+                    <td class="px-2.5 py-2">${d.babip.toFixed(3).replace(/^0/, '')}</td>
+                    <td class="px-2.5 py-2">${d.gbPct.toFixed(1)}%</td>
+                    <td class="px-2.5 py-2 text-[var(--muted-foreground)]">${(s.pf || 1).toFixed(2)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-bold">프로 연도별 fWAR 커리어 곡선</h2>
+          <div class="overflow-x-auto">${renderCareerTrendSVG(proSeasons)}</div>
+        </div>
+        ${renderTable(proSeasons, proAgg, 'KBO 프로 연도별 · 통산 기록')}
+        ${renderTable(hsSeasons, hsAgg, '고교 시절 연도별 · 통산 기록')}
+        ${state.awards.length > 0 ? `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <h3 class="text-sm font-bold">수상 및 마일스톤</h3>
+            <div class="flex flex-wrap gap-2 text-xs">
+              ${state.awards.map(a => `<span class="px-2.5 py-1 rounded-lg bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">🏆 ${a}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderArchiveTab() {
+    const matchups = Object.values(state.matchups).sort((a, b) => b.pa - a.pa);
+    const hof = state.hofReport;
+
+    return `
+      <div class="space-y-4">
+        ${hof ? `
+          <div class="bg-[var(--card)] border-2 ${hof.inducted ? 'border-[var(--success)]' : 'border-[var(--border)]'} rounded-xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold ${hof.inducted ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">KBO 명예의 전당 심사 결과</div>
+                <h2 class="text-xl font-bold mt-0.5">${hof.inducted ? '명예의 전당 헌액 확정!' : '위대한 커리어 마감'} (득표율 ${hof.votePct}%)</h2>
+              </div>
+              ${hof.retiredNumber ? `<span class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">소속 구단 영구결번 지정</span>` : ''}
+            </div>
+            <p class="text-xs leading-relaxed">${hof.summary}</p>
+            <div class="text-xs text-[var(--muted-foreground)]">커리어 최고 무기: <strong class="text-[var(--foreground)]">${hof.bestPitch}</strong></div>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <h2 class="text-sm font-bold">은퇴 레전드 타자 통산 상대 전적 (${matchups.length}명)</h2>
+            <div class="overflow-x-auto border border-[var(--border)] rounded-lg max-h-96 overflow-y-auto">
+              <table class="w-full text-xs text-right tabular-nums whitespace-nowrap border-collapse">
+                <thead class="bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                  <tr>
+                    <th class="sticky-col text-left px-3 py-2">타자 (출신고)</th>
+                    <th class="px-2 py-2">타석</th>
+                    <th class="px-2 py-2">안타</th>
+                    <th class="px-2 py-2">홈런</th>
+                    <th class="px-2 py-2">볼넷</th>
+                    <th class="px-2 py-2">삼진</th>
+                    <th class="px-2 py-2">피타율</th>
+                    <th class="text-left px-2.5 py-2">주력 결정구</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${matchups.length === 0 ? `<tr><td colspan="8" class="text-center py-6 text-[var(--muted-foreground)]">전국대회나 KBO 경기에서 은퇴 레전드 타자와 승부하면 기록이 쌓입니다.</td></tr>` : matchups.map(m => {
+                    const avg = m.ab > 0 ? (m.h / m.ab).toFixed(3).replace(/^0/, '') : '.---';
+                    const topK = Object.entries(m.strikeoutPitches).sort((a, b) => b[1] - a[1])[0];
+                    return `
+                      <tr>
+                        <td class="sticky-col text-left px-3 py-2 font-semibold">${m.name} <span class="font-normal text-[var(--muted-foreground)]">(${m.school} · ${m.bats})</span></td>
+                        <td class="px-2 py-2">${m.pa}</td>
+                        <td class="px-2 py-2">${m.h}</td>
+                        <td class="px-2 py-2 ${m.hr > 0 ? 'text-[var(--error)] font-bold' : ''}">${m.hr}</td>
+                        <td class="px-2 py-2">${m.bb}</td>
+                        <td class="px-2 py-2 font-semibold text-[var(--success)]">${m.so}</td>
+                        <td class="px-2 py-2 font-semibold">${avg}</td>
+                        <td class="text-left px-2.5 py-2 text-[var(--muted-foreground)]">${topK ? `${PITCH_CATALOG[topK[0]].name} (${topK[1]}K)` : m.lastResult}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <h2 class="text-sm font-bold">직전 시즌 KBO 레전드 투수 WAR 리더보드</h2>
+              ${state.leagueBoard.length === 0 ? `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">프로 1시즌을 완료하면 은퇴 레전드 투수들과의 WAR 순위가 집계됩니다.</p>` : `
+                <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+                  <table class="w-full text-xs text-right tabular-nums border-collapse">
+                    <thead class="bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                      <tr>
+                        <th class="text-left px-3 py-2">순위</th>
+                        <th class="text-left px-2 py-2">투수</th>
+                        <th class="text-left px-2 py-2">팀</th>
+                        <th class="px-2 py-2">ERA</th>
+                        <th class="px-2 py-2">FIP</th>
+                        <th class="px-2.5 py-2">fWAR</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      ${state.leagueBoard.slice(0, 10).map((row, idx) => `
+                        <tr class="${row.isPlayer ? 'bg-[var(--primary)]/15 font-bold' : ''}">
+                          <td class="text-left px-3 py-1.5">${idx + 1}</td>
+                          <td class="text-left px-2 py-1.5">${row.name}${row.isPlayer ? ' ★' : ''}</td>
+                          <td class="text-left px-2 py-1.5 text-[var(--muted-foreground)]">${row.team}</td>
+                          <td class="px-2 py-1.5">${row.era.toFixed(2)}</td>
+                          <td class="px-2 py-1.5">${row.fip.toFixed(2)}</td>
+                          <td class="px-2.5 py-1.5 font-bold text-[var(--primary)]">${row.war.toFixed(2)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <h2 class="text-sm font-bold">드래프트 동기 은퇴 레전드</h2>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                ${state.draftPeers.map(pr => `
+                  <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                    <div class="font-bold">${pr.name} <span class="font-normal text-[var(--muted-foreground)]">(${pr.school})</span></div>
+                    <div class="text-[var(--muted-foreground)]">${pr.pos} · ${pr.team ? `${pr.team} (${pr.round})` : '고교 동기 경쟁중'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExportModal() {
+    if (ui.modal !== 'export') return '';
+    const json = JSON.stringify(state);
+    return `
+      <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">커리어 데이터 백업 / 불러오기 (기기 간 이동용)</h3>
+            <button id="btn-close-modal" class="text-xs px-2 py-1 rounded border border-[var(--border)]">닫기</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">아래 JSON 텍스트를 복사해 두면 태블릿이나 다른 브라우저에서도 커리어를 그대로 이어할 수 있습니다.</p>
+          <textarea id="txt-save-json" rows="6" class="w-full p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs">${json}</textarea>
+          <div class="flex flex-wrap gap-2 justify-end">
+            <button id="btn-copy-json" class="touch-btn px-3.5 py-1.5 rounded-lg bg-[var(--secondary)] text-xs font-semibold">클립보드 복사</button>
+            <button id="btn-import-json" class="touch-btn px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">붙여넣은 데이터 불러오기</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    const root = document.getElementById('app');
+    const modalRoot = document.getElementById('modal-root');
+
+    if (!state) {
+      root.innerHTML = renderSetupScreen();
+      modalRoot.innerHTML = '';
+      bindSetupEvents();
+      return;
+    }
+
+    let bodyHtml = '';
+    if (ui.tab === 'career') bodyHtml = renderCareerTab();
+    else if (ui.tab === 'lab') bodyHtml = renderLabTab();
+    else if (ui.tab === 'arsenal') bodyHtml = renderArsenalTab();
+    else if (ui.tab === 'stats') bodyHtml = renderStatsTab();
+    else bodyHtml = renderArchiveTab();
+
+    root.innerHTML = `${renderHeader()}<main class="min-w-0">${bodyHtml}</main>`;
+    modalRoot.innerHTML = renderExportModal();
+    bindMainEvents();
+  }
+
+  function bindSetupEvents() {
+    const form = document.getElementById('setup-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        createNewCareer({
+          name: fd.get('name'),
+          throws: fd.get('throws'),
+          schoolId: fd.get('schoolId'),
+          armSlot: fd.get('armSlot'),
+          archetype: fd.get('archetype'),
+          secondPitch: fd.get('secondPitch')
+        });
+      });
+    }
+    const btnCont = document.getElementById('btn-continue');
+    if (btnCont) {
+      btnCont.addEventListener('click', () => {
+        state = loadGame();
+        if (state) render();
+      });
+    }
+  }
+
+  function bindMainEvents() {
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; render(); });
+    });
+
+    document.getElementById('btn-new-career')?.addEventListener('click', () => {
+      if (confirm('새 투수 커리어를 시작할까요? (현재 기록을 남기려면 먼저 저장 백업을 눌러주세요)')) {
+        state = null;
+        ui.activeCrisis = null;
+        render();
+      }
+    });
+
+    document.getElementById('btn-theme')?.addEventListener('click', () => {
+      const isLight = document.documentElement.classList.toggle('light');
+      try { localStorage.setItem('pitch_archive_theme', isLight ? 'light' : 'dark'); } catch (_) {}
+      render();
+    });
+    document.getElementById('btn-export')?.addEventListener('click', () => { ui.modal = 'export'; render(); });
+    document.getElementById('btn-close-modal')?.addEventListener('click', () => { ui.modal = null; render(); });
+    document.getElementById('btn-copy-json')?.addEventListener('click', () => {
+      const ta = document.getElementById('txt-save-json');
+      ta.select();
+      navigator.clipboard?.writeText(ta.value);
+      addNews('백업', '커리어 JSON 데이터를 클립보드에 복사했습니다.');
+      ui.modal = null;
+      render();
+    });
+    document.getElementById('btn-import-json')?.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('txt-save-json').value);
+        if (parsed && parsed.pitcher && parsed.currentSeason) {
+          state = parsed;
+          saveGame();
+          ui.modal = null;
+          render();
+        }
+      } catch (_) {
+        alert('올바른 백업 JSON 형식이 아닙니다.');
+      }
+    });
+
+    // Training buttons
+    document.querySelectorAll('[data-train]').forEach(btn => {
+      btn.addEventListener('click', () => doTraining(btn.dataset.train));
+    });
+
+    // Crisis controls
+    document.querySelectorAll('[data-crisis-pitch]').forEach(btn => {
+      btn.addEventListener('click', () => handleCrisisPitch(btn.dataset.crisisPitch, btn.dataset.crisisZone));
+    });
+    document.getElementById('btn-overuse-push')?.addEventListener('click', () => handleOveruseChoice(true));
+    document.getElementById('btn-overuse-rest')?.addEventListener('click', () => handleOveruseChoice(false));
+
+    // Progression buttons
+    document.getElementById('btn-hs-next')?.addEventListener('click', () => advanceHsMonth());
+    document.getElementById('btn-enter-camp')?.addEventListener('click', () => enterProCamp());
+    document.getElementById('btn-start-season')?.addEventListener('click', () => startProSeason());
+    document.getElementById('btn-next-camp')?.addEventListener('click', () => {
+      const faSel = document.getElementById('sel-fa-team');
+      if (faSel && faSel.value !== state.pitcher.teamId) {
+        changeRoleOrFA(faSel.value, null);
+      }
+      enterProCamp();
+    });
+    document.getElementById('btn-retire')?.addEventListener('click', () => {
+      if (confirm('현역에서 은퇴하고 명예의 전당 심사를 진행할까요?')) retireCareer();
+    });
+
+    document.querySelectorAll('[data-sim-pro]').forEach(btn => {
+      btn.addEventListener('click', () => playProGames(Number(btn.dataset.simPro)));
+    });
+
+    document.querySelectorAll('[data-role]').forEach(btn => {
+      btn.addEventListener('click', () => changeRoleOrFA(null, btn.dataset.role));
+    });
+
+    document.getElementById('sel-strategy')?.addEventListener('change', (e) => {
+      state.pitcher.strategy = e.target.value; saveGame();
+    });
+    document.getElementById('rng-limit')?.addEventListener('input', (e) => {
+      state.pitcher.pitchLimit = Number(e.target.value); saveGame(); render();
+    });
+    document.getElementById('chk-crisis')?.addEventListener('change', (e) => {
+      state.pitcher.crisisEnabled = e.target.checked; saveGame();
+    });
+
+    // Pitch Lab controls
+    document.querySelectorAll('[data-preview-pitch]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.previewPitchCode = btn.dataset.previewPitch; render(); });
+    });
+    document.getElementById('btn-clear-preview')?.addEventListener('click', () => { ui.previewPitchCode = null; render(); });
+    document.querySelectorAll('[data-start-learn]').forEach(btn => {
+      btn.addEventListener('click', () => { startLearningPitch(btn.dataset.startLearn); ui.previewPitchCode = null; render(); });
+    });
+    document.querySelectorAll('[data-seal]').forEach(btn => {
+      btn.addEventListener('click', () => toggleSealPitch(btn.dataset.seal));
+    });
+    document.querySelectorAll('[data-usage-pitch]').forEach(rng => {
+      rng.addEventListener('change', (e) => {
+        const pt = state.pitcher.pitches.find(x => x.code === rng.dataset.usagePitch);
+        if (pt) { pt.usage = Number(e.target.value); normalizeUsage(); saveGame(); render(); }
+      });
+    });
+
+    // Arsenal & Stats controls
+    document.getElementById('sel-arsenal-filter')?.addEventListener('change', (e) => {
+      ui.arsenalFilter = e.target.value; render();
+    });
+    document.querySelectorAll('[data-statview]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.statView = btn.dataset.statview; render(); });
+    });
+  }
+
+  // Sync SVG theme colors live if host switches light/dark theme
+  window.addEventListener('themechange', () => { if (state) render(); });
+
+
+  // Restore saved theme
+  try {
+    if (localStorage.getItem("pitch_archive_theme") === "light") {
+      document.documentElement.classList.add("light");
+    }
+  } catch (_) {}
+
+  // Boot
+  render();
+})();
+</script>
+</body>
+</html>
